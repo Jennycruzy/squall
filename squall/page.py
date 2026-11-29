@@ -122,18 +122,23 @@ def run_summary(run_dir: str) -> dict:
     m = json.load(open(os.path.join(run_dir, "manifest.json")))
     ev = [json.loads(ln) for ln in open(os.path.join(run_dir, "events.jsonl"))]
     hosts = []
+    t0 = m["started"]
     for h in m["hosts"]:
         lat, lon = place(h["geo"])
         hosts.append({"gpu": h["gpu"], "geo": h["geo"], "country": h["country"], "dph": h["dph"], "state": h["state"],
                       "jobs": len(h["jobs_done"]), "cost": h["cost"], "lat": lat, "lon": lon, "iid": h["iid"],
-                      "minutes": round(((h["ended"] or m["ended"]) - (h["created"] or m["started"])) / 60, 1)})
+                      "minutes": round(((h["ended"] or m["ended"]) - (h["created"] or m["started"])) / 60, 1),
+                      "t0": round(((h["created"] or t0) - t0) / 60, 2), "t1": round(((h["ended"] or m["ended"]) - t0) / 60, 2)})
     keep = {"rent", "up", "setup_ok", "lost", "kill_on_purpose", "reassign", "replace", "steal", "destroy", "end_check",
             "job_failed", "retry"}
-    events = [{k: e[k] for k in e if k in ("min", "ev", "host", "why", "jobs", "unfinished", "to", "frm", "gpu", "country")}
+    events = [{k: e[k] for k in e if k in ("min", "ev", "host", "why", "jobs", "unfinished", "to", "frm", "gpu", "country", "iid")}
               for e in ev if e["ev"] in keep]
     bp = os.path.join(run_dir, "bill.json")
     bill = json.load(open(bp)) if os.path.exists(bp) else None
-    return {"run_id": m["run_id"], "minutes": m["minutes"], "jobs_done": m["jobs_done"], "jobs_total": m["jobs_total"],
+    # for the page's replay: when each forecast finished, and on which instance
+    done = [[e["min"], int(str(e["host"]).rsplit("-", 1)[-1])] for e in ev
+            if e["ev"] == "job_done" and str(e.get("host", "")).rsplit("-", 1)[-1].isdigit()]
+    return {"run_id": m["run_id"], "minutes": m["minutes"], "done": done, "jobs_done": m["jobs_done"], "jobs_total": m["jobs_total"],
             "cost": bill["total"] if bill else m["cost_from_rates"], "bill": bill, "countries": m["countries"], "hosts": hosts, "events": events,
             "started": m["started"], "stop_reason": m["stop_reason"]}
 

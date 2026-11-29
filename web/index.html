@@ -19,6 +19,20 @@
 <body>
 <div id="map" aria-label="World map with the forecast and the GPUs that made it"></div>
 
+<section id="intro" role="dialog" aria-labelledby="intro-h" hidden>
+  <div class="intro-box">
+    <div class="intro-top"><span class="brand">Squall</span><button id="intro-x" aria-label="Close and go to the map">&times;</button></div>
+    <h1 id="intro-h">50 weather forecasts on GPUs rented by the minute, scored against Europe's supercomputer.</h1>
+    <p class="intro-sub">Europe's weather centre (ECMWF) runs 50 forecasts at once to know how sure each one is. Squall does the same on GPUs rented on Vast, in several countries, and checks the result against ECMWF's own.</p>
+    <div class="intro-nums" id="intro-nums"></div>
+    <div class="intro-go">
+      <button id="go-run" class="primary">Watch the run</button>
+      <button id="go-town">Find your town</button>
+      <a href="https://github.com/Jennycruzy/squall#verify-it-in-60-seconds-no-account-no-keys">Verify every number in 60 s</a>
+    </div>
+  </div>
+</section>
+
 <div id="search" role="search">
   <input id="q" type="search" placeholder="Search a town" autocomplete="off" aria-label="Search a town">
   <ul id="hits" role="listbox"></ul>

@@ -58,7 +58,14 @@
       r.hosts.map((h) => `<tr><td>${esc(h.gpu)}</td><td>${esc(h.geo || h.country)}</td><td>${fmt(h.dph, 3)}</td><td>${h.jobs}</td><td>${fmt(h.minutes, 0)}</td><td>${h.state === "lost" ? '<span style="color:var(--bad)">lost</span>' : "destroyed"}</td></tr>`).join("");
     box.appendChild(t);
     box.appendChild(el("h3", "What happened, minute by minute"));
+    let ctl = null;
+    if (site.live && r.run_id === site.live.run_id && r.done) {
+      ctl = el("div", "", "replay");
+      ctl.innerHTML = `<button>Play</button><input type="range" min="0" max="${r.minutes}" step="0.05" value="${r.minutes}" aria-label="Minute of the run"><span class="clock"></span>`;
+      box.appendChild(ctl);
+    }
     const ev = el("div", "", "ev");
+    const rows = [];
     for (const e of r.events) {
       const cls = e.ev === "lost" || e.ev === "kill_on_purpose" ? "k" : e.ev === "end_check" ? "g" : "";
       const what = {
@@ -67,9 +74,16 @@
         reassign: `${e.jobs} forecasts moved to ${niceList(e.to)}`, replace: `renting a replacement for ${e.jobs} forecasts`, steal: `${e.jobs} forecasts moved from ${nice(e.frm)} to ${nice(e.to)}`,
         destroy: `${nice(e.host)} destroyed (${e.why})`, end_check: "instance list checked: none left", job_failed: `a forecast failed on ${nice(e.host)}`, retry: `forecast retried on ${nice(e.to)}`,
       }[e.ev] || e.ev;
-      ev.appendChild(el("div", `<span>${fmt(e.min, 1)}</span> <span class="${cls}">${esc(what)}</span>`));
+      const row = el("div", `<span>${fmt(e.min, 1)}</span> <span class="${cls}">${esc(what)}</span>`);
+      ev.appendChild(row); rows.push({ min: e.min, el: row });
     }
     box.appendChild(ev);
+    if (ctl) {
+      rp = { t: r.minutes, playing: false, timer: null, rows, btn: ctl.querySelector("button"), slider: ctl.querySelector("input"), clock: ctl.querySelector(".clock") };
+      rp.btn.onclick = () => (rp.playing ? stopReplay() : startReplay());
+      rp.slider.oninput = () => { stopReplay(); rp.t = Number(rp.slider.value); replayDraw(rp.t); };
+      rp.clock.textContent = `minute ${r.minutes.toFixed(1)} · ${r.jobs_done}/${r.jobs_done} · press Play to watch it again`;
+    }
     box.appendChild(el("p", `Receipts: <a href="${REPO}/tree/master/evidence/runs/${esc(r.run_id)}">this run's manifest, event log, Vast invoice and nvidia-smi logs</a>.`, "rcpt"));
     dots(r);
   }
@@ -102,6 +116,14 @@
     if (!site.record || !site.record.table.length) { box.innerHTML = '<p class="muted">The score appears once a start has been checked against what happened.</p>'; return; }
     const rows = site.record.table;
     const n = rows[0].starts;
+    box.appendChild(el("h3", "Error by forecast day, mean of the start dates (lower is better)"));
+    const SER = [["squall_ens_mean", "Squall 50 (rented GPUs)", "#338ced"], ["ecmwf_ens_mean", "ECMWF 50 (supercomputer)", "#e76624"], ["ecmwf_hres", "ECMWF single forecast", "#00a888"]];
+    const lg = el("div", "", "legend");
+    lg.innerHTML = SER.map((x) => `<span><i style="background:${x[2]}"></i>${x[1]}</span>`).join("");
+    box.appendChild(lg);
+    const charts = el("div", "", "charts");
+    for (const f of ["Z500", "T850", "T2m", "U10"]) charts.appendChild(chart(rows.filter((r) => r.field === f).sort((a, b) => a.day - b.day), f, SER));
+    box.appendChild(charts);
     box.appendChild(el("h3", `Error against what happened, mean over ${n} start dates, 1-19 Nov 2026 (lower is better). "vs ECMWF 50" = how much more error than ECMWF's own 50-member ensemble; green = within 5%.`));
     for (const f of ["Z500", "T850", "T2m", "U10"]) {
       const t = el("table");
@@ -117,6 +139,59 @@
     box.appendChild(el("p", "Squall 50 lower than ECMWF 50, starts: " + rows.filter((r) => [3, 5, 7, 10].includes(r.day)).map((r) => `${r.field} d${r.day} ${r.squall_lower_on}/${r.starts}`).join(" · "), "how"));
     box.appendChild(el("p", "Method: latitude-weighted RMSE on a 1° grid; truth = ECMWF's own analysis at the valid time (this favours ECMWF). Squall 50 = Pangu-Weather from ECMWF's 50 perturbations added to its main start. " +
       `<a href="${REPO}/blob/master/evidence/PROTOCOL-RECORD.txt">Rule written before the runs</a> · <a href="${REPO}/blob/master/evidence/record/scores.json">every row</a>.`, "how"));
+  }
+
+  const tip = document.body.appendChild(el("div", "", "tip"));
+  function chart(rows, f, SER) {
+    const W = 360, H = 150, l = 40, rgt = 92, t = 8, b = 20;
+    const max = Math.max(...rows.flatMap((r) => SER.map((x) => r[x[0]]))) * 1.08;
+    const X = (d) => l + ((d - 1) / 9) * (W - l - rgt), Y = (v) => t + (1 - v / max) * (H - t - b);
+    const ns = "http://www.w3.org/2000/svg";
+    const mk = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+    const wrap = el("div", "", "chart");
+    wrap.appendChild(el("h4", `${esc(NAMES[f])} (${esc(UNITS[f])})`));
+    const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", `${NAMES[f]}: error by day for ${SER.map((x) => x[1]).join(", ")}`);
+    const grid = mk("g", { class: "grid" }, svg);
+    for (let i = 0; i <= 4; i++) {
+      const v = (max / 1.08) * i / 4, y = Y(v);
+      mk("line", { x1: l, x2: W - rgt, y1: y, y2: y }, grid);
+      mk("text", { x: l - 6, y: y + 3, "text-anchor": "end" }, svg).textContent = v >= 100 ? Math.round(v) : v.toFixed(1);
+    }
+    for (const d of [1, 3, 5, 7, 10]) mk("text", { x: X(d), y: H - 5, "text-anchor": "middle" }, svg).textContent = `day ${d}`;
+    const ends = [];
+    for (const [key, name, col] of SER) {
+      mk("path", { d: rows.map((r, i) => `${i ? "L" : "M"}${X(r.day).toFixed(1)},${Y(r[key]).toFixed(1)}`).join(""), fill: "none", stroke: col, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+      ends.push({ y: Y(rows[rows.length - 1][key]), name: { squall_ens_mean: "Squall 50", ecmwf_ens_mean: "ECMWF 50", ecmwf_hres: "ECMWF single" }[key], col });
+    }
+    ends.sort((a, c) => a.y - c.y);
+    for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 11);
+    for (const e of ends) {
+      mk("line", { x1: W - rgt + 4, x2: W - rgt + 10, y1: e.y, y2: e.y, stroke: e.col, "stroke-width": 2 }, svg);
+      mk("text", { x: W - rgt + 13, y: e.y + 3 }, svg).textContent = e.name;
+    }
+    const hair = mk("line", { y1: t, y2: H - b, stroke: "rgba(255,255,255,0.35)", "stroke-width": 1, visibility: "hidden" }, svg);
+    const hit = mk("rect", { x: l, y: t, width: W - l - rgt, height: H - t - b, fill: "transparent" }, svg);
+    const move = (ev) => {
+      const box = svg.getBoundingClientRect(), x = ((ev.clientX - box.left) / box.width) * W;
+      const d = Math.max(1, Math.min(10, Math.round(1 + ((x - l) / (W - l - rgt)) * 9)));
+      const r = rows.find((q) => q.day === d); if (!r) return;
+      hair.setAttribute("x1", X(d)); hair.setAttribute("x2", X(d)); hair.setAttribute("visibility", "visible");
+      tip.textContent = "";
+      tip.appendChild(document.createTextNode(`Day ${d}, ${UNITS[f]}`));
+      for (const [key, name, col] of SER) {
+        const row = document.createElement("div"); row.className = "r";
+        const a = document.createElement("span"); a.textContent = name; a.style.borderLeft = `3px solid ${col}`; a.style.paddingLeft = "6px";
+        const v = document.createElement("span"); v.textContent = fmt(r[key]);
+        row.append(a, v); tip.appendChild(row);
+      }
+      tip.style.display = "block";
+      tip.style.left = Math.min(window.innerWidth - 230, ev.clientX + 14) + "px"; tip.style.top = ev.clientY + 14 + "px";
+    };
+    hit.addEventListener("pointermove", move);
+    hit.addEventListener("pointerleave", () => { tip.style.display = "none"; hair.setAttribute("visibility", "hidden"); });
+    wrap.appendChild(svg);
+    return wrap;
   }
 
   // ---------------------------------------------------------------- GPU test tab
@@ -271,6 +346,94 @@ squall verify</pre>
     if (best && bd < 9) pick(best);
   });
 
+  // ---------------------------------------------------------------- intro screen
+  function recordGap() {
+    if (!site.record || !site.record.table.length) return null;
+    const g = site.record.table.filter((t) => [7, 10].includes(t.day) && ["Z500", "T850", "U10"].includes(t.field)).map((t) => (t.squall_ens_mean / t.ecmwf_ens_mean - 1) * 100);
+    return [Math.max(0, Math.min(...g)), Math.max(...g)];
+  }
+  function intro() {
+    const box = $("#intro-nums"); box.innerHTML = "";
+    const g = recordGap(), sp = site.speed, r = site.live;
+    const card = (big, text, href) => box.appendChild(el("div", `<b>${big}</b><span>${text}</span><a href="${REPO}/blob/master/${href}">receipt</a>`));
+    if (g) card(`${g[0].toFixed(0)}-${g[1].toFixed(0)}%`, `from ECMWF's own 50-member ensemble at days 7 and 10, over ${site.record.table[0].starts} start dates`, "evidence/record/scores.json");
+    if (sp) card(`${Math.round(sp.speedup)}x`, `faster than one GPU: ${sp.multi_forecasts} forecasts on ${sp.multi_gpus} rented GPUs in ${Math.round(sp.multi_minutes)} min`, "evidence/speed.json");
+    if (r) card(money(r.cost), `for ${r.jobs_done} forecasts on ${r.hosts.filter((h) => h.jobs).length} GPUs in ${Math.round(r.minutes)} min, one destroyed on purpose`, `evidence/runs/${r.run_id}/bill.json`);
+    const close = () => { $("#intro").hidden = true; };
+    $("#intro-x").onclick = close;
+    $("#intro").onclick = (e) => { if (e.target.id === "intro") close(); };
+    $("#go-run").onclick = () => { close(); show("run"); startReplay(); };
+    $("#go-town").onclick = () => { close(); show("town"); $("#q").focus(); };
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    if (location.hash !== "#map") $("#intro").hidden = false;
+  }
+
+  // ---------------------------------------------------------------- replay of the live run, from its real event log
+  let rp = null;
+  const iidOf = (name) => { const m = String(name || "").match(/-(\d+)$/); return m ? Number(m[1]) : null; };
+  function replayState(t) {
+    const r = site.live, st = {};
+    for (const h of r.hosts) {
+      let s = t < h.t0 ? "hidden" : "idle";
+      for (const e of r.events) {
+        if (e.min > t || iidOf(e.host) !== h.iid) continue;
+        if (e.ev === "setup_ok") s = "working";
+        if (e.ev === "kill_on_purpose" || e.ev === "lost") s = "lost";
+        if (e.ev === "destroy" && s !== "lost") s = "done";
+      }
+      if (t >= h.t1 && s !== "lost") s = "done";
+      st[h.iid] = s;
+    }
+    return st;
+  }
+  function replayDraw(t) {
+    const r = site.live, st = replayState(t);
+    gpuLayer.clearLayers();
+    const seen = {};
+    let done = 0, cost = 0;
+    for (const h of r.hosts) {
+      const n = r.done.filter((d) => d[0] <= t && d[1] === h.iid).length; done += n;
+      cost += h.dph * Math.max(0, Math.min(t, h.t1) - h.t0) / 60;
+      if (st[h.iid] === "hidden") continue;
+      const k = h.lat + "," + h.lon; seen[k] = (seen[k] || 0) + 1; const [dy, dx] = ring(seen[k] - 1);
+      const cls = { working: "work", lost: "lost", idle: "idle", done: "done" }[st[h.iid]];
+      const icon = L.divIcon({ className: "", html: `<div class="gpu-dot ${cls}"></div>`, iconSize: [14, 14] });
+      L.marker([h.lat + dy, h.lon + dx], { icon }).bindTooltip(`${esc(h.gpu)} · ${esc(h.geo || h.country)}<br>${esc(st[h.iid])} · ${n} forecasts`).addTo(gpuLayer);
+    }
+    rp.clock.textContent = `minute ${t.toFixed(1)} · ${done}/${r.jobs_done} · $${cost.toFixed(2)}`;
+    let last = null;
+    rp.rows.forEach((row) => { const on = row.min <= t + 1e-9; row.el.classList.toggle("dim", !on); row.el.classList.remove("now"); if (on) last = row; });
+    if (last) {
+      last.el.classList.add("now");
+      if (rp.playing) {  // keep the current event in view inside the panel, under the pinned controls
+        const pane = $("#tab-run"), top = last.el.offsetTop - pane.offsetTop;
+        if (top > pane.scrollTop + pane.clientHeight - 40 || top < pane.scrollTop + 60) pane.scrollTop = top - pane.clientHeight / 2;
+      }
+    }
+  }
+  function fitHosts() {
+    const pts = site.live.hosts.map((h) => [h.lat, h.lon]);
+    const phone = window.innerWidth <= 760;
+    map.fitBounds(L.latLngBounds(pts).pad(0.25), {
+      paddingTopLeft: [20, phone ? 60 : 60],
+      paddingBottomRight: phone ? [20, Math.round(window.innerHeight * 0.52) + 60] : [440, 90],
+      maxZoom: 4, animate: false,
+    });
+  }
+  function startReplay() {
+    if (!rp) return;
+    if (!rp.fitted) { fitHosts(); rp.fitted = true; }
+    if (rp.t >= site.live.minutes) rp.t = 0;
+    rp.playing = true; rp.btn.textContent = "Pause";
+    clearInterval(rp.timer);
+    rp.timer = setInterval(() => {
+      rp.t = Math.min(site.live.minutes, rp.t + site.live.minutes / 360);
+      rp.slider.value = rp.t; replayDraw(rp.t);
+      if (rp.t >= site.live.minutes) stopReplay();
+    }, 50);
+  }
+  function stopReplay() { if (!rp) return; rp.playing = false; clearInterval(rp.timer); rp.btn.textContent = rp.t >= site.live.minutes ? "Replay" : "Play"; }
+
   // ---------------------------------------------------------------- live run view (while a run is going)
   let liveTimer = null;
   async function liveTick() {
@@ -313,6 +476,6 @@ squall verify</pre>
   $("#q").addEventListener("keydown", (e) => { if (e.key === "Enter") { const f = $("#hits li"); if (f) f.click(); } });
   tabs();
   fetch("data/site.json", { cache: "no-cache" }).then((r) => r.json()).then((s) => {
-    site = s; lead(); runTab(); scoreTab(); gpuTab(); dailyTab(); howTab(); timeline(); liveTick();
+    site = s; lead(); runTab(); scoreTab(); gpuTab(); dailyTab(); howTab(); timeline(); liveTick(); intro();
   }).catch(() => { $("#lead").textContent = "Data did not load. Reload the page."; });
 })();

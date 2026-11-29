@@ -13,6 +13,13 @@ const { chromium } = require(process.env.PW || "playwright");
     await page.goto(url, { waitUntil: "networkidle" });
     console.log(name, "load_ms", Date.now() - t);
     await page.waitForTimeout(1500);
+    if (await page.isVisible("#intro")) {
+      await page.screenshot({ path: `${out}-${name}-intro.png` });
+      await page.click("#go-run");                 // closes the intro and starts the replay
+      await page.waitForTimeout(9000);             // mid-replay
+      await page.screenshot({ path: `${out}-${name}-replay.png` });
+      await page.waitForTimeout(12000);            // replay finished
+    }
     await page.screenshot({ path: `${out}-${name}-run.png` });
     for (const tab of ["score", "gpu", "how"]) {
       await page.click(`#tabs button[data-tab=${tab}]`);
