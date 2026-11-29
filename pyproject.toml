@@ -1,0 +1,19 @@
+[project]
+name = "squall"
+version = "1.0.0"
+description = "50-member AI weather ensembles on rented Vast GPUs, scored against ECMWF"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "vastai>=0.2"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+squall = "squall.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["squall*"]

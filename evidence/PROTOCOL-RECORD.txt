@@ -1,0 +1,23 @@
+SQUALL PAST RECORD - scoring rule, written before the first member of the record ran.
+
+Starts: 1, 3, 5, 7, 9, 11, 13, 15, 17, 19 November 2026, 00 UTC.
+Per start: Pangu-Weather (24 h model, 10 steps = 10 days) from
+  - member 0: the ECMWF HRES analysis (the "single" run);
+  - members 1-50: HRES analysis + (ECMWF ENS perturbed member m - mean of the 50 perturbed members), at step 0.
+  ECMWF open data has no ENS control run, so the 50-member mean stands in for it.
+Compared with, on the same start and the same truth:
+  - ECMWF ENS mean: mean of ECMWF's own 50 perturbed members at the same lead times;
+  - ECMWF HRES forecast; "no change" (the start analysis kept constant).
+Truth: ECMWF HRES analysis (step 0 of the run at the valid time). This truth comes from the same system as
+ECMWF's forecasts, which favours ECMWF; we state this next to every table.
+Score: latitude-weighted RMSE (cos latitude, normalised to mean 1) on the 1-degree grid made of every 4th
+point of the 0.25-degree grid. Fields: Z500 (m2/s2), T850 (K), T2m (K), U10 (m/s). Days 1-10.
+Spread: sqrt of the weighted mean of the ensemble variance (n-1), for both ensembles.
+
+Headline table: mean over the starts that completed, days 1/3/5/10, all 4 fields, with min-max across starts.
+Wording, fixed now:
+  - "beats ECMWF's ensemble mean on <field> at day <d>" ONLY if our mean RMSE is lower AND ours is lower on at
+    least 70% of the starts (7 of 10).
+  - otherwise the ratio is printed: "within N% of ECMWF's ensemble mean", or "N% lower error (k of n starts)".
+Whatever comes out is published. No start is dropped after results. A start that fails is listed with its reason.
+Code: squall/score.py (table, verdict). `squall verify` re-computes the table from evidence/record/scores.json.
