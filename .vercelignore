@@ -1,0 +1,7 @@
+squall/
+tests/
+deploy/
+evidence/
+docs/
+*.py
+pyproject.toml
