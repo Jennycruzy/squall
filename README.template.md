@@ -6,7 +6,7 @@
 
 {{LEAD}}
 
-### [Open the live page](https://squall-app.vercel.app) · [Verify it in 60 seconds](#verify-it-in-60-seconds-no-account-no-keys) · [Receipts](docs/RECEIPTS.md)
+### [Open the live page](https://squall-app.vercel.app) · [Verify it in 60 seconds](#verify-it-in-60-seconds-no-account-no-keys) · [How we built it](docs/HOW-WE-BUILT.md) · [Receipts](docs/RECEIPTS.md)
 
 [![The live page: the run on a map, every rented GPU, the score against ECMWF](docs/page.png)](https://squall-app.vercel.app)
 
@@ -61,9 +61,19 @@ Big weather centres run ensembles (many forecasts from slightly different starti
 
 {{BUTTERFLY}}
 
+## The spread fix: found, improved, tested on dates it never saw
+
+{{SPREADFIX}}
+
 ## What renting many GPUs buys
 
 {{SPEED}}
+
+## How we built it
+
+{{HOWBUILT}}
+
+Full story with every receipt: **[docs/HOW-WE-BUILT.md](docs/HOW-WE-BUILT.md)**.
 
 ## How it works
 

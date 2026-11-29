@@ -1,0 +1,36 @@
+{
+ "run_id": "gpu-3090b",
+ "started": 1795984830.5585735,
+ "ended": 1795985236.1288245,
+ "minutes": 6.8,
+ "stop_reason": "all jobs finished",
+ "jobs_total": 3,
+ "jobs_done": 3,
+ "jobs_failed": {},
+ "hosts": [
+  {
+   "iid": 63219800,
+   "machine": 157587,
+   "gpu": "RTX 3090",
+   "geo": "France, FR",
+   "country": "FR",
+   "dph": 0.2028,
+   "created": 1795984836.5695524,
+   "ended": 1795985225.03557,
+   "state": "done",
+   "cost": 0.0488,
+   "jobs_done": [
+    "mem 2026-11-05 0",
+    "mem 2026-11-11 0",
+    "mem 2026-11-17 0"
+   ],
+   "gpu_check": "NVIDIA GeForce RTX 3090, 24576 MiB, 595.99.02"
+  }
+ ],
+ "countries": [
+  "FR"
+ ],
+ "cost_from_rates": 0.0488,
+ "credit_before": 1.9811844807000032,
+ "credit_after": 1.8537621517000034
+}

@@ -1,0 +1,10 @@
+{"t": 1795984832.6, "min": 0.03, "ev": "start", "jobs": 3, "hosts": 1, "budget": 0.08, "max_min": 25, "credit": 1.9811844807000032}
+{"t": 1795984836.6, "min": 0.1, "ev": "rent", "host": "RTX3090-FR-63219800", "iid": 63219800, "machine": 157587, "gpu": "RTX 3090", "geo": "France, FR", "country": "FR", "dph": 0.2028, "jobs": 3}
+{"t": 1795984902.2, "min": 1.19, "ev": "up", "host": "RTX3090-FR-63219800", "gpu_check": "NVIDIA GeForce RTX 3090, 24576 MiB, 595.99.02"}
+{"t": 1795985098.1, "min": 4.46, "ev": "setup_ok", "host": "RTX3090-FR-63219800", "setup_min": 4.4}
+{"t": 1795985138.7, "min": 5.14, "ev": "job_done", "host": "RTX3090-FR-63219800", "job": "mem 2026-11-05 0", "run_s": 18.15}
+{"t": 1795985178.3, "min": 5.8, "ev": "job_done", "host": "RTX3090-FR-63219800", "job": "mem 2026-11-11 0", "run_s": 17.66}
+{"t": 1795985219.9, "min": 6.49, "ev": "job_done", "host": "RTX3090-FR-63219800", "job": "mem 2026-11-17 0", "run_s": 17.69}
+{"t": 1795985225.0, "min": 6.57, "ev": "destroy", "host": "RTX3090-FR-63219800", "iid": 63219800, "why": "no work left for it", "cost": 0.0488}
+{"t": 1795985236.1, "min": 6.76, "ev": "end_check", "instances_left": 0}
+{"t": 1795985237.1, "min": 6.78, "ev": "manifest", "jobs_done": 3, "cost": 0.0488, "credit_after": 1.8537621517000034}

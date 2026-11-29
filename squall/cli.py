@@ -30,10 +30,19 @@ def cmd_run(a) -> int:
         plan = plan_record(dates, a.members)
     else:
         plan = plan_live(a.date, a.members, a.gpus, a.ref_dates.split(",") if a.ref_dates else ())
+    if a.no_ref:
+        plan = [[j for j in q if not j.startswith("ref ")] for q in plan]
+    if a.alpha != 1.0:  # widen the starting perturbations; member 0 (the HRES start) has none
+        plan = [[f"{j} x{a.alpha:g}" if j.startswith("mem ") and not j.endswith(" 0") else j for j in q] for q in plan]
+    if a.one_host:
+        plan = [[j for q in plan for j in q]]
+    plan = [q for q in plan if q]
     run_id = a.run_id or dt.datetime.utcnow().strftime("%Y%m%dT%H%MZ")
     r = Run(run_id, plan, len(plan), a.budget, a.max_minutes, out_root=a.out, per_country=a.per_country,
             max_dph=a.max_dph, kill_after=a.kill_after, towns_ij=a.towns_ij,
-            prep_dates=[a.date] if (a.date and a.prep_dir) else [], prep_dir=a.prep_dir)
+            prep_dates=([a.date] if a.date else dates) if a.prep_dir else [], prep_dir=a.prep_dir,
+            gpu_models=a.gpu_models.split(",") if a.gpu_models else None,
+            exclude_machines=a.exclude_machines.split(",") if a.exclude_machines else ())
     m = r.run()
     print(json.dumps({k: m[k] for k in ["run_id", "minutes", "jobs_done", "jobs_total", "cost_from_rates", "stop_reason"]}))
     return 0 if m["jobs_done"] == m["jobs_total"] else 1
@@ -84,6 +93,11 @@ def main(argv=None) -> int:
     r.add_argument("--kill-after", type=int, help="destroy one busy host after this many jobs are done (recovery demo)")
     r.add_argument("--ref-dates", help="also fetch ECMWF numbers for these earlier starts (to score them)")
     r.add_argument("--towns-ij", help="towns grid index file to send to hosts")
+    r.add_argument("--no-ref", action="store_true", help="skip the ECMWF reference jobs")
+    r.add_argument("--one-host", action="store_true", help="put every job on one GPU")
+    r.add_argument("--alpha", type=float, default=1.0, help="scale of the starting perturbations (1 = as ECMWF)")
+    r.add_argument("--gpu-models", help="comma list of Vast GPU names to rent, e.g. 'RTX 3090,RTX 4090'")
+    r.add_argument("--exclude-machines", help="comma list of Vast machine ids not to rent")
     r.add_argument("--prep-dir", help="publish the shared ensemble mean here (a folder your hosts can download from)")
     r.add_argument("--run-id")
     r.add_argument("--out", default="runs")

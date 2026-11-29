@@ -83,7 +83,8 @@ def files_for(job: str) -> list[str]:
 class Run:
     def __init__(self, run_id: str, jobs: list[list[str]], n_hosts: int, budget: float, max_minutes: float,
                  out_root: str = "runs", per_country: int = 2, max_dph: float = 0.45, min_gpu_gb: int = 24,
-                 kill_after: int | None = None, towns_ij: str | None = None, prep_dates=(), prep_dir: str | None = None):
+                 kill_after: int | None = None, towns_ij: str | None = None, prep_dates=(), prep_dir: str | None = None,
+                 gpu_models=None, exclude_machines=()):
         """jobs: one list per planned host (keeps a date's members together so each host downloads one date)."""
         self.run_id = run_id
         self.plan = jobs
@@ -95,6 +96,8 @@ class Run:
         self.min_gpu_gb = min_gpu_gb
         self.kill_after = kill_after
         self.towns_ij = towns_ij
+        self.gpu_models = set(gpu_models) if gpu_models else None
+        self.exclude_machines = {int(m) for m in exclude_machines}
         self.prep_dates = list(prep_dates)
         self.prep_dir = prep_dir
         self.dir = os.path.join(out_root, run_id)
@@ -133,7 +136,9 @@ class Run:
 
     # ------------------------------------------------------------ renting
     def rent(self, queues: list[list[str]]) -> None:
-        offs = [o for o in vast.offers(self.min_gpu_gb, self.max_dph) if o["offer"] not in self.used_offers]
+        kw = {"gpus": self.gpu_models} if self.gpu_models else {}
+        offs = [o for o in vast.offers(self.min_gpu_gb, self.max_dph, **kw)
+                if o["offer"] not in self.used_offers and o.get("machine") not in self.exclude_machines]
         live_c = {}
         for h in self.hosts:
             if h.state not in ("lost", "done", "dead"):
@@ -151,7 +156,7 @@ class Run:
                 h.t_created = time.time()
                 h.state = "starting"
                 self.hosts.append(h)
-                self.ev("rent", host=h.name, iid=h.iid, gpu=o["gpu"], geo=o["geo"], country=o["country"], dph=o["dph"],
+                self.ev("rent", host=h.name, iid=h.iid, machine=o.get("machine"), gpu=o["gpu"], geo=o["geo"], country=o["country"], dph=o["dph"],
                         jobs=len(q))
             except Exception as e:  # noqa: BLE001
                 self.ev("rent_failed", offer=o["offer"], gpu=o["gpu"], country=o["country"], err=str(e)[:200])
@@ -537,7 +542,7 @@ class Run:
         now = time.time()
         hosts = []
         for h in self.hosts:
-            hosts.append({"iid": h.iid, "gpu": h.offer["gpu"], "geo": h.offer["geo"], "country": h.offer["country"],
+            hosts.append({"iid": h.iid, "machine": h.offer.get("machine"), "gpu": h.offer["gpu"], "geo": h.offer["geo"], "country": h.offer["country"],
                           "dph": h.offer["dph"], "created": h.t_created, "ended": h.t_end, "state": h.state,
                           "cost": round(h.cost(now), 4), "jobs_done": sorted(j for j, n in self.done.items() if n == h.name),
                           "gpu_check": h.note})

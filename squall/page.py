@@ -178,6 +178,14 @@ def build(www: str, runs: str, live: str | None, record: list[str], butterfly: s
                 site["live"]["towns"]["from_run"] = towns_run or live
     if speed:
         site["speed"] = speed
+    ev = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "evidence")
+    for key, rel in (("gpu_test", "gpu-test/summary.json"), ("spread_fix", "spread/test.json"), ("spread_tune", "spread/tune.json")):
+        f = os.path.join(ev, rel)
+        if os.path.exists(f):
+            d = json.load(open(f))
+            if key == "spread_tune":  # keep the page data small: only the choice and the gaps
+                d = {k: (v["mean_abs_1_minus_ratio"] if isinstance(v, dict) else v) for k, v in d.items()}
+            site[key] = d
     if butterfly and os.path.exists(butterfly):
         site["butterfly"] = json.load(open(butterfly))
     if daily:

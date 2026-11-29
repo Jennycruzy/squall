@@ -20,7 +20,8 @@ W = "/workspace"
 HERE = os.path.dirname(os.path.abspath(__file__))
 PIP = ("onnxruntime-gpu==1.20.2 eccodes ecmwf-opendata 'numpy<2.1' nvidia-cublas-cu12 "
        "nvidia-cuda-runtime-cu12 'nvidia-cudnn-cu12==9.*' nvidia-cufft-cu12 nvidia-curand-cu12 nvidia-cuda-nvrtc-cu12")
-MODEL_URLS = [os.environ.get("SQUALL_MODEL_MIRROR", "https://squall.38-49-216-59.sslip.io/files/pangu_24.onnx"),
+MODEL_URLS = ["https://huggingface.co/NickGeneva/earth_ai/resolve/main/pangu/pangu_weather_24.onnx",
+              os.environ.get("SQUALL_MODEL_MIRROR", "https://squall.38-49-216-59.sslip.io/files/pangu_24.onnx"),
               "https://get.ecmwf.int/repository/test-data/ai-models/pangu-weather/pangu_weather_24.onnx"]
 MODEL_SHA256 = "613a5c140a1399abcaffb4dbce32af373a1f5f56c515704f5be61925bb9fdcfd"
 MODEL = "/root/pangu_24.onnx"
@@ -259,14 +260,14 @@ class DateData:
         g.update({(k[0], 0, k[2], k[3]): v for k, v in read_grib(f"{self.mdir}/sf/m{m:02d}.grib2").items()})
         return stack_state(g, m)
 
-    def start(self, m: int):
+    def start(self, m: int, alpha: float = 1.0):
         from squall.core import perturbed_start
         if m == 0:
             return self.hres[0].copy(), self.hres[1].copy()
         self.ensure_mean()
         self.ensure_member(m)
         u, s = self.member_raw(m)
-        return perturbed_start(self.hres[0], self.hres[1], u, s, self.mean[0], self.mean[1])
+        return perturbed_start(self.hres[0], self.hres[1], u, s, self.mean[0], self.mean[1], alpha)
 
 
 def upcoming(date: str, n: int = 4) -> list:
@@ -288,7 +289,7 @@ def get_model() -> None:
         return
     speed = []
     for u in MODEL_URLS:
-        r = subprocess.run(["curl", "-s", "--max-time", "6", "-o", "/dev/null", "-w", "%{speed_download}", u],
+        r = subprocess.run(["curl", "-sL", "--max-time", "6", "-o", "/dev/null", "-w", "%{speed_download}", u],
                            capture_output=True, text=True)
         try:
             speed.append((float(r.stdout or 0), u))
@@ -299,7 +300,7 @@ def get_model() -> None:
         # a stalled connection (under 1 MB/s for 30 s) is dropped and the next source tried; -C - resumes
         if os.path.exists(MODEL + ".part"):
             os.remove(MODEL + ".part")  # start clean on each source (not every server supports resuming)
-        r = subprocess.run(["curl", "-sf", "--speed-limit", "1000000", "--speed-time", "30", "--max-time", "1500",
+        r = subprocess.run(["curl", "-sfL", "--speed-limit", "1000000", "--speed-time", "30", "--max-time", "1500",
                             "-o", MODEL + ".part", u])
         if r.returncode != 0:
             print("model download from", u, "stopped, code", r.returncode, flush=True)
@@ -347,7 +348,7 @@ def towns_index():
 _dates = {}
 
 
-def job_mem(date: str, m: int) -> None:
+def job_mem(date: str, m: int, alpha: float = 1.0) -> None:
     import json
     import numpy as np
     from squall.core import coarse, four
@@ -356,7 +357,7 @@ def job_mem(date: str, m: int) -> None:
         _dates[date] = DateData(date)
     dd = _dates[date]
     dd.prefetch([k for k in upcoming(date) if k != m and k >= 1])
-    u, s = dd.start(m)
+    u, s = dd.start(m, alpha)
     sess = session()
     tij = towns_index()
     out, towns = {}, []
@@ -377,7 +378,9 @@ def job_mem(date: str, m: int) -> None:
     os.replace(f"{W}/out/{tag}.npz.part.npz", f"{W}/out/{tag}.npz")
     if towns:
         np.save(f"{W}/out/t_{date}_{m:02d}.npy", np.stack(towns))  # (day, [t2m C, wind m/s], town)
-    json.dump({"date": date, "member": m, "run_s": round(run_s, 2), "t_end": time.time()}, open(f"{W}/out/{tag}.json", "w"))
+    json.dump({"date": date, "member": m, "alpha": alpha, "run_s": round(run_s, 2), "t_end": time.time(),
+               "gpu": subprocess.run("nvidia-smi --query-gpu=name --format=csv,noheader", shell=True, capture_output=True,
+                                     text=True).stdout.strip()}, open(f"{W}/out/{tag}.json", "w"))
 
 
 def job_ref(date: str) -> None:
@@ -442,7 +445,8 @@ def job_ref(date: str) -> None:
 def run_one(job: str) -> None:
     p = job.split()
     if p[0] == "mem":
-        job_mem(p[1], int(p[2]))
+        alpha = next((float(t[1:]) for t in p[3:] if t.startswith("x")), 1.0)  # "mem D m x1.5" widens perturbations
+        job_mem(p[1], int(p[2]), alpha)
     elif p[0] == "ref":
         job_ref(p[1])
     else:

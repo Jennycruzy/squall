@@ -1,0 +1,13 @@
+{
+ "run_id": "spread-a1.5",
+ "instances": 2,
+ "parts": {
+  "gpu": 0.107,
+  "storage": 0.008,
+  "download": 0.018,
+  "upload": 0.002
+ },
+ "total": 0.135,
+ "rates_estimate": 0.1129,
+ "source": "vastai show invoices"
+}

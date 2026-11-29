@@ -68,14 +68,14 @@ def four(upper: np.ndarray, surface: np.ndarray) -> dict:
     return {"Z500": upper[0, I500], "T850": upper[2, I850], "T2m": surface[3], "U10": surface[1]}
 
 
-def perturbed_start(upper_h, surf_h, upper_m, surf_m, upper_mean, surf_mean):
-    """Member start = HRES start + (ENS member - mean of the 50 ENS members).
+def perturbed_start(upper_h, surf_h, upper_m, surf_m, upper_mean, surf_mean, alpha: float = 1.0):
+    """Member start = HRES start + alpha * (ENS member - mean of the 50 ENS members).
 
-    ECMWF open data has no ENS control run, so the 50-member mean stands in for it.
-    Specific humidity is floored at 0.
+    ECMWF open data has no ENS control run, so the 50-member mean stands in for it. alpha widens (>1) or
+    narrows the perturbations; the record uses 1. Specific humidity is floored at 0.
     """
-    u = upper_h + (upper_m - upper_mean)
-    s = surf_h + (surf_m - surf_mean)
+    u = upper_h + alpha * (upper_m - upper_mean)
+    s = surf_h + alpha * (surf_m - surf_mean)
     u[1] = np.maximum(u[1], 0.0)
     return u.astype(np.float32), s.astype(np.float32)
 
@@ -142,3 +142,18 @@ def percentiles(members: np.ndarray, qs=(10, 50, 90)) -> np.ndarray:
 def chance(members: np.ndarray, thr: float, above: bool = True) -> np.ndarray:
     m = members >= thr if above else members < thr
     return m.mean(axis=0)
+
+
+def crps_ensemble(members: np.ndarray, obs: np.ndarray) -> float:
+    """Latitude-weighted mean of the fair ensemble CRPS: mean|x_i - y| - sum|x_i - x_j| / (2 n (n - 1)).
+    members: (n, lat, lon); obs: (lat, lon)."""
+    x = members.astype(np.float64)
+    n = x.shape[0]
+    skill = np.mean(np.abs(x - obs[None]), axis=0)
+    xs = np.sort(x, axis=0)
+    # sum over pairs |x_i - x_j| = 2 * sum_k (2k - n - 1) x_(k)  for sorted x (k = 1..n)
+    k = np.arange(1, n + 1, dtype=np.float64).reshape(-1, 1, 1)
+    pair = 2.0 * np.sum((2 * k - n - 1) * xs, axis=0)
+    crps = skill - pair / (2.0 * n * (n - 1))
+    w = weights(obs.shape[-2])
+    return float(np.mean(w * crps))

@@ -94,6 +94,23 @@ def verify(evidence: str) -> int:
             ok = False
         print(f"speed: {got['single_forecasts']} forecasts on 1 GPU took {got['single_minutes']} min; {got['multi_forecasts']} on "
               f"{got['multi_gpus']} GPUs took {got['multi_minutes']} min = {got['speedup']}x faster than one GPU at the measured rate")
+    st = os.path.join(evidence, "spread", "test.json")
+    if os.path.exists(st):
+        from squall.spread import verdict as spread_verdict
+        t = json.load(open(st))
+        again = spread_verdict(t["baseline"], t["fixed"])
+        if again["verdict"] != t["verdict"]["verdict"] or abs(again["gap_after"] - t["verdict"]["gap_after"]) > 1e-12:
+            print("FAIL spread verdict does not match its tables")
+            ok = False
+        print(f"spread fix: gap {again['gap_before']:.2f} -> {again['gap_after']:.2f} on held-out dates, verdict {again['verdict']}")
+    gp = os.path.join(evidence, "gpu-test", "summary.json")
+    if os.path.exists(gp):
+        g = json.load(open(gp))
+        w = max((q for q in g["pairs"] if not q["same_model"]), key=lambda q: q["day10_gap_over_spread_pct"])
+        if abs(w["day10_gap_over_spread_pct"] - g["worst_different_models"]["day10_gap_over_spread_pct"]) > 1e-9:
+            print("FAIL GPU test worst pair")
+            ok = False
+        print(f"GPU test: worst different-model gap {w['day10_gap_over_spread_pct']:.1f}% of spread at day 10, verdict {g['verdict']}")
     bh = os.path.join(evidence, "gpu_busy.json")
     if os.path.exists(bh):
         b = json.load(open(bh))

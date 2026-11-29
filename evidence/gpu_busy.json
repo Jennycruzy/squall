@@ -13,6 +13,42 @@
    "logged_min": 8.8
   },
   {
+   "run": "gpu-3090a",
+   "iid": "63218964",
+   "busy_min": 0.0,
+   "logged_min": 0.8
+  },
+  {
+   "run": "gpu-3090a",
+   "iid": "63219445",
+   "busy_min": 0.8,
+   "logged_min": 4.0
+  },
+  {
+   "run": "gpu-3090b",
+   "iid": "63219800",
+   "busy_min": 0.8,
+   "logged_min": 5.2
+  },
+  {
+   "run": "gpu-4090",
+   "iid": "63219801",
+   "busy_min": 0.3,
+   "logged_min": 4.8
+  },
+  {
+   "run": "gpu-a5000",
+   "iid": "63219799",
+   "busy_min": 0.0,
+   "logged_min": 10.7
+  },
+  {
+   "run": "gpu-v100",
+   "iid": "63219798",
+   "busy_min": 0.8,
+   "logged_min": 3.2
+  },
+  {
    "run": "live-2026-11-29",
    "iid": "63183723",
    "busy_min": 2.7,
@@ -149,8 +185,50 @@
    "iid": "63191418",
    "busy_min": 17.5,
    "logged_min": 25.5
+  },
+  {
+   "run": "spread-a1.5",
+   "iid": "63220986",
+   "busy_min": 8.0,
+   "logged_min": 11.3
+  },
+  {
+   "run": "spread-a1.5",
+   "iid": "63220989",
+   "busy_min": 7.5,
+   "logged_min": 11.2
+  },
+  {
+   "run": "spread-a2.0",
+   "iid": "63221289",
+   "busy_min": 6.2,
+   "logged_min": 13.0
+  },
+  {
+   "run": "spread-a2.0",
+   "iid": "63221291",
+   "busy_min": 5.5,
+   "logged_min": 10.2
+  },
+  {
+   "run": "spread-test",
+   "iid": "63222771",
+   "busy_min": 8.0,
+   "logged_min": 11.8
+  },
+  {
+   "run": "spread-test",
+   "iid": "63222772",
+   "busy_min": 8.2,
+   "logged_min": 11.3
+  },
+  {
+   "run": "spread-test",
+   "iid": "63222776",
+   "busy_min": 6.5,
+   "logged_min": 11.8
   }
  ],
- "busy_h": 4.053,
- "logged_h": 11.183
+ "busy_h": 4.931,
+ "logged_h": 13.006
 }

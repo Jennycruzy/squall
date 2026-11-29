@@ -128,3 +128,26 @@ def test_land_points_moves_coastal_town_inland():
     i, j = land_points(np.array([5, 5]), np.array([4, 0]), lsm, reach=3)
     assert (i[0], j[0]) == (5, 6)          # sea point 2 cells from land -> nearest land
     assert (i[1], j[1]) == (5, 9)          # column 0 wraps round: column 9 is land, 1 cell west
+
+
+def test_perturbation_scale():
+    uh = np.ones((5, 13, 2, 2), np.float32)
+    sh = np.ones((4, 2, 2), np.float32)
+    u, s = core.perturbed_start(uh, sh, uh * 3, sh * 3, uh, sh, alpha=1.5)
+    assert np.allclose(u[0], 1 + 1.5 * 2) and np.allclose(s, 1 + 1.5 * 2)
+
+
+def test_crps_known_values():
+    rng = np.random.default_rng(1)
+    obs = np.zeros((181, 360))
+    one = np.full((1, 181, 360), 2.0)
+    two = np.stack([np.full((181, 360), -1.0), np.full((181, 360), 1.0)])
+    # a single member: fair CRPS term needs n >= 2, so use two identical members -> CRPS = |x - y|
+    assert abs(core.crps_ensemble(np.concatenate([one, one]), obs) - 2.0) < 1e-9
+    # members -1 and +1, truth 0: mean|x-y| = 1, pair term = |(-1)-1|*2 / (2*2*1) = 1 -> CRPS 0
+    assert abs(core.crps_ensemble(two, obs)) < 1e-9
+    # agrees with the slow pairwise formula
+    x = rng.normal(size=(7, 181, 360))
+    y = rng.normal(size=(181, 360))
+    slow = np.mean(np.abs(x - y), 0) - np.abs(x[:, None] - x[None]).sum((0, 1)) / (2 * 7 * 6)
+    assert abs(core.crps_ensemble(x, y) - float(np.mean(core.weights(181) * slow))) < 1e-9

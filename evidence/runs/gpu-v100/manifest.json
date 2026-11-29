@@ -1,0 +1,36 @@
+{
+ "run_id": "gpu-v100",
+ "started": 1795984830.615364,
+ "ended": 1795985098.3844974,
+ "minutes": 4.5,
+ "stop_reason": "all jobs finished",
+ "jobs_total": 3,
+ "jobs_done": 3,
+ "jobs_failed": {},
+ "hosts": [
+  {
+   "iid": 63219798,
+   "machine": 43164,
+   "gpu": "Tesla V100",
+   "geo": "Missouri, US",
+   "country": "US",
+   "dph": 0.1612,
+   "created": 1795984836.8894026,
+   "ended": 1795985087.500778,
+   "state": "done",
+   "cost": 0.0298,
+   "jobs_done": [
+    "mem 2026-11-05 0",
+    "mem 2026-11-11 0",
+    "mem 2026-11-17 0"
+   ],
+   "gpu_check": "Tesla V100-SXM2-32GB, 32768 MiB, 580.178.04"
+  }
+ ],
+ "countries": [
+  "US"
+ ],
+ "cost_from_rates": 0.0298,
+ "credit_before": 1.9811844807000032,
+ "credit_after": 1.903780751700003
+}

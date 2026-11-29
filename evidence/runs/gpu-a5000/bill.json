@@ -1,0 +1,12 @@
+{
+ "run_id": "gpu-a5000",
+ "instances": 1,
+ "parts": {
+  "gpu": 0.041,
+  "storage": 0.001,
+  "download": 0.004
+ },
+ "total": 0.046,
+ "rates_estimate": 0.0572,
+ "source": "vastai show invoices"
+}

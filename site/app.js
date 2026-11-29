@@ -9,6 +9,7 @@
   const UNITS = { Z500: "m²/s²", T850: "K", T2m: "K", U10: "m/s" };
   const NAMES = { Z500: "500 hPa height", T850: "850 hPa temperature", T2m: "2 m temperature", U10: "10 m wind (east)" };
   const REPO = "https://github.com/Jennycruzy/squall";
+  const SHORTN = { Z500: "500 hPa height", T850: "850 hPa temp.", T2m: "2 m temp.", U10: "10 m wind" };
 
   const map = L.map("map", { zoomControl: false, worldCopyJump: true, minZoom: 2, maxBounds: [[-85, -400], [85, 400]] }).setView([30, 10], 2);
   L.control.zoom({ position: "topleft" }).addTo(map);
@@ -124,10 +125,33 @@
     const charts = el("div", "", "charts");
     for (const f of ["Z500", "T850", "T2m", "U10"]) charts.appendChild(chart(rows.filter((r) => r.field === f).sort((a, b) => a.day - b.day), f, SER));
     box.appendChild(charts);
+    const sf = site.spread_fix;
+    if (sf) {
+      const v = sf.verdict;
+      box.appendChild(el("h3", "Spread fix: found, improved, tested on dates it never saw"));
+      box.appendChild(el("p", `Squall's members fanned out less than their error (spread/error well below 1). Widening the starting perturbations by <b>${sf.alpha}x</b>, chosen on 3 and 9 Nov, then tested on ${sf.dates.length} held-out dates: the gap from a well-tuned ensemble fell from <b>${v.gap_before.toFixed(2)}</b> to <b>${v.gap_after.toFixed(2)}</b> (${Math.round(100 * v.gap_drop)}% smaller). Verdict by the rule written before the runs: <b>${esc(v.verdict)}</b>${v.verdict === "IMPROVED" ? ` (CRPS lower on all four fields; the error of the average rose ${(100 * v.worst_rmse_rise_day5_10).toFixed(1)}% at day 5 for 500 hPa height, above the rule's 3%, and fell at day 10)` : ""}.`));
+      const SR = [["base", "Before (as ECMWF's perturbations)", "#e76624"], ["fix", `After (${sf.alpha}x)`, "#338ced"]];
+      const lg2 = el("div", "", "legend"); lg2.innerHTML = SR.map((x) => `<span><i style="background:${x[2]}"></i>${x[1]}</span>`).join("") + `<span><i style="background:#6b7079"></i>ideal = 1</span>`;
+      box.appendChild(lg2);
+      const ch = el("div", "", "charts");
+      for (const f of ["Z500", "T850", "T2m", "U10"]) {
+        const b0 = sf.baseline.table.filter((t) => t.field === f), b1 = sf.fixed.table.filter((t) => t.field === f);
+        const rr = b0.map((t, i) => ({ day: t.day, base: t.ratio, fix: b1[i].ratio }));
+        ch.appendChild(ratioChart(rr, f, SR));
+      }
+      box.appendChild(ch);
+      const t3 = el("table");
+      t3.innerHTML = "<tr><th>Day 10</th><th>CRPS before → after</th><th>Error of average</th></tr>" + ["Z500", "T850", "T2m", "U10"].map((f) => {
+        const a0 = sf.baseline.table.find((t) => t.field === f && t.day === 10), a1 = sf.fixed.table.find((t) => t.field === f && t.day === 10);
+        return `<tr><td>${esc(SHORTN[f])}</td><td class="${a1.crps < a0.crps ? "win" : ""}">${fmt(a0.crps)} → ${fmt(a1.crps)}</td><td>${fmt(a0.rmse_mean)} → ${fmt(a1.rmse_mean)}</td></tr>`;
+      }).join("");
+      box.appendChild(t3);
+      box.appendChild(el("p", `CRPS is the standard score for a whole ensemble (lower is better). <a href="${REPO}/blob/master/evidence/spread/test.json">Every number</a> · <a href="${REPO}/blob/master/evidence/PROTOCOL-SPREAD.txt">rule written before the runs</a>.`, "how"));
+    }
     box.appendChild(el("h3", `Error against what happened, mean over ${n} start dates, 1-19 Nov 2026 (lower is better). "vs ECMWF 50" = how much more error than ECMWF's own 50-member ensemble; green = within 5%.`));
     for (const f of ["Z500", "T850", "T2m", "U10"]) {
       const t = el("table");
-      t.innerHTML = `<tr><th>${NAMES[f]} (${UNITS[f]})</th><th>Squall 50</th><th>ECMWF 50</th><th>vs ECMWF 50</th><th>ECMWF single</th></tr>` +
+      t.innerHTML = `<tr><th>${SHORTN[f]} (${UNITS[f]})</th><th>Squall 50</th><th>ECMWF 50</th><th>vs</th><th>ECMWF single</th></tr>` +
         rows.filter((r) => r.field === f && [1, 3, 5, 7, 10].includes(r.day)).map((r) => {
           const pct = (r.squall_ens_mean / r.ecmwf_ens_mean - 1) * 100;
           return `<tr><td>day ${r.day}</td><td>${fmt(r.squall_ens_mean)}</td><td>${fmt(r.ecmwf_ens_mean)}</td><td class="${pct <= 5 ? "win" : ""}">${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%</td><td>${fmt(r.ecmwf_hres)}</td></tr>`;
@@ -194,13 +218,50 @@
     return wrap;
   }
 
+  function ratioChart(rows, f, SR) {
+    const W = 360, H = 120, l = 34, rgt = 60, t = 8, b = 20, max = 1.3;
+    const X = (d) => l + ((d - 1) / 9) * (W - l - rgt), Y = (v) => t + (1 - Math.min(v, max) / max) * (H - t - b);
+    const ns = "http://www.w3.org/2000/svg";
+    const mk = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+    const wrap = el("div", "", "chart");
+    wrap.appendChild(el("h4", `${esc(NAMES[f])}: spread / error`));
+    const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", `${NAMES[f]}: spread over error by day, before and after`);
+    const grid = mk("g", { class: "grid" }, svg);
+    for (const v of [0, 0.5, 1]) { mk("line", { x1: l, x2: W - rgt, y1: Y(v), y2: Y(v) }, grid); mk("text", { x: l - 6, y: Y(v) + 3, "text-anchor": "end" }, svg).textContent = v.toFixed(1); }
+    mk("line", { x1: l, x2: W - rgt, y1: Y(1), y2: Y(1), stroke: "#6b7079", "stroke-width": 1.5, "stroke-dasharray": "4 3" }, svg);
+    for (const d of [1, 3, 5, 7, 10]) mk("text", { x: X(d), y: H - 5, "text-anchor": "middle" }, svg).textContent = `day ${d}`;
+    for (const [key, name, col] of SR) {
+      mk("path", { d: rows.map((r, i) => `${i ? "L" : "M"}${X(r.day).toFixed(1)},${Y(r[key]).toFixed(1)}`).join(""), fill: "none", stroke: col, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+      const last = rows[rows.length - 1];
+      mk("text", { x: W - rgt + 6, y: Y(last[key]) + 3 }, svg).textContent = key === "base" ? "before" : "after";
+    }
+    wrap.appendChild(svg);
+    return wrap;
+  }
+
   // ---------------------------------------------------------------- GPU test tab
   function gpuTab() {
     const box = $("#tab-gpu");
     const b = site.butterfly;
     if (!b) { box.innerHTML = '<p class="muted">-</p>'; return; }
     box.appendChild(el("h3", "Does the GPU you rent change the forecast?"));
-    box.appendChild(el("p", esc(b.answer)));
+    const gt0 = site.gpu_test;
+    if (gt0) {
+      box.appendChild(el("p", `<b>No, not in any way that matters.</b> On ${gt0.dates.length + 1} start dates and ${Object.keys(gt0.gpus_ran).length} rented GPUs, ${esc(gt0.identical_groups.join(", "))} gave <b>bit-identical</b> 10-day forecasts. Only the older Tesla V100 differs, by at most <b>${Math.max(gt0.worst_different_models.day10_gap_over_spread_pct, 100 * b.days[9].gap / b.days[9].spread).toFixed(1)}%</b> of ECMWF's ensemble spread at day 10. Rule written before the runs: under 10% = small.`));
+    } else {
+      box.appendChild(el("p", esc(b.answer)));
+    }
+    const gt = site.gpu_test;
+    if (gt) {
+      box.appendChild(el("h3", `${gt.dates.join(", ").replace(/2026-11-/g, "")} Nov: every pair of GPUs, day 10`));
+      const t2 = el("table");
+      t2.innerHTML = "<tr><th>GPU pair</th><th>Day-10 gap / spread</th></tr>" + gt.pairs.slice().sort((x, y) => y.day10_gap_over_spread_pct - x.day10_gap_over_spread_pct).map((q) => `<tr><td>${esc(q.a)} · ${esc(q.b)}</td><td>${q.bit_identical ? "identical" : q.day10_gap_over_spread_pct.toFixed(1) + "%"}</td></tr>`).join("");
+      box.appendChild(t2);
+      if (gt.gpus_failed.length) box.appendChild(el("p", `Did not run: ${esc(gt.gpus_failed.map((f) => f.gpu).join(", "))} (the host could not download the model).`, "how"));
+      box.appendChild(el("p", `Two separate RTX 3090 machines agree exactly, so the V100 gap comes from the GPU model, not the machine. <a href="${REPO}/blob/master/evidence/gpu-test/summary.json">Every pair, date and day</a> · <a href="${REPO}/blob/master/evidence/PROTOCOL-GPU-TEST.txt">rule written before the runs</a>.`, "rcpt"));
+    }
+    box.appendChild(el("h3", "First test, 18 Nov, by day (RTX 3090, RTX 4090, Tesla V100)"));
     const t = el("table");
     t.innerHTML = "<tr><th>Day</th><th>Gap between GPUs</th><th>ECMWF spread</th><th>Gap / spread</th></tr>" +
       b.days.map((d) => `<tr><td>${d.day}</td><td>${fmt(d.gap, 1)}</td><td>${fmt(d.spread, 1)}</td><td>${fmt(100 * d.gap / d.spread, 1)}%</td></tr>`).join("");

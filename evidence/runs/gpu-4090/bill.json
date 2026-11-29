@@ -1,0 +1,12 @@
+{
+ "run_id": "gpu-4090",
+ "instances": 1,
+ "parts": {
+  "gpu": 0.079,
+  "storage": 0.003,
+  "download": 0.007
+ },
+ "total": 0.089,
+ "rates_estimate": 0.0922,
+ "source": "vastai show invoices"
+}

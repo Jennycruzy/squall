@@ -1,0 +1,9 @@
+{"t": 1795984832.4, "min": 0.03, "ev": "start", "jobs": 3, "hosts": 1, "budget": 0.08, "max_min": 25, "credit": 1.9811844807000032}
+{"t": 1795984836.2, "min": 0.09, "ev": "rent", "host": "RTXA5000-US-63219799", "iid": 63219799, "machine": 154257, "gpu": "RTX A5000", "geo": "District of Columbia, US", "country": "US", "dph": 0.2138, "jobs": 3}
+{"t": 1795984882.1, "min": 0.86, "ev": "up", "host": "RTXA5000-US-63219799", "gpu_check": "NVIDIA RTX A5000, 24564 MiB, 595.91.07"}
+{"t": 1795985582.7, "min": 12.53, "ev": "destroy", "host": "RTXA5000-US-63219799", "iid": 63219799, "why": "setup failed: /host/runner.py\", line 316, in get_model\n    raise RuntimeError(\"model download failed from every source\")\nRuntimeError: model download failed from every source", "cost": 0.0572}
+{"t": 1795985582.7, "min": 12.53, "ev": "lost", "host": "RTXA5000-US-63219799", "why": "setup failed: /host/runner.py\", line 316, in get_model\n    raise RuntimeError(\"model download failed from every source\")\nRuntimeError: model download failed from every source", "unfinished": 3}
+{"t": 1795985582.7, "min": 12.53, "ev": "replace", "jobs": 3}
+{"t": 1795985583.8, "min": 12.55, "ev": "short_offers", "wanted": 1, "found": 0}
+{"t": 1795985594.5, "min": 12.73, "ev": "end_check", "instances_left": 0}
+{"t": 1795985595.5, "min": 12.75, "ev": "manifest", "jobs_done": 0, "cost": 0.0572, "credit_after": 1.773882889700003}

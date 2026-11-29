@@ -1,0 +1,15 @@
+{"t": 1795984330.9, "min": 0.02, "ev": "start", "jobs": 3, "hosts": 1, "budget": 0.08, "max_min": 25, "credit": 2.0140979170000026}
+{"t": 1795984332.6, "min": 0.05, "ev": "rent", "host": "RTX3090-FR-63218964", "iid": 63218964, "machine": 143628, "gpu": "RTX 3090", "geo": "France, FR", "country": "FR", "dph": 0.2147, "jobs": 3}
+{"t": 1795984459.5, "min": 2.16, "ev": "up", "host": "RTX3090-FR-63218964", "gpu_check": "NVIDIA GeForce RTX 3090, 24576 MiB, 595.99.02"}
+{"t": 1795984598.3, "min": 4.47, "ev": "destroy", "host": "RTX3090-FR-63218964", "iid": 63218964, "why": "setup failed: /host/runner.py\", line 316, in get_model\n    raise RuntimeError(\"model download failed from every source\")\nRuntimeError: model download failed from every source", "cost": 0.0288}
+{"t": 1795984598.3, "min": 4.47, "ev": "lost", "host": "RTX3090-FR-63218964", "why": "setup failed: /host/runner.py\", line 316, in get_model\n    raise RuntimeError(\"model download failed from every source\")\nRuntimeError: model download failed from every source", "unfinished": 3}
+{"t": 1795984598.3, "min": 4.47, "ev": "replace", "jobs": 3}
+{"t": 1795984600.1, "min": 4.5, "ev": "rent", "host": "RTX3090-RS-63219445", "iid": 63219445, "machine": 135008, "gpu": "RTX 3090", "geo": "Serbia, RS", "country": "RS", "dph": 0.2019, "jobs": 3}
+{"t": 1795984684.4, "min": 5.91, "ev": "up", "host": "RTX3090-RS-63219445", "gpu_check": "NVIDIA GeForce RTX 3090, 24576 MiB, 595.99.02"}
+{"t": 1795984779.8, "min": 7.5, "ev": "setup_ok", "host": "RTX3090-RS-63219445", "setup_min": 3.0}
+{"t": 1795984830.3, "min": 8.34, "ev": "job_done", "host": "RTX3090-RS-63219445", "job": "mem 2026-11-05 0", "run_s": 18.35}
+{"t": 1795984874.5, "min": 9.08, "ev": "job_done", "host": "RTX3090-RS-63219445", "job": "mem 2026-11-11 0", "run_s": 18.09}
+{"t": 1795984932.9, "min": 10.05, "ev": "job_done", "host": "RTX3090-RS-63219445", "job": "mem 2026-11-17 0", "run_s": 18.13}
+{"t": 1795984939.3, "min": 10.16, "ev": "destroy", "host": "RTX3090-RS-63219445", "iid": 63219445, "why": "no work left for it", "cost": 0.0387}
+{"t": 1795984950.3, "min": 10.34, "ev": "end_check", "instances_left": 0}
+{"t": 1795984951.0, "min": 10.35, "ev": "manifest", "jobs_done": 3, "cost": 0.0675, "credit_after": 1.950568081700002}

@@ -1,0 +1,57 @@
+{"t": 1795985640.5, "min": 0.01, "ev": "start", "jobs": 42, "hosts": 2, "budget": 0.15, "max_min": 35, "credit": 1.773882889700003}
+{"t": 1795985640.6, "min": 0.01, "ev": "prep_start", "date": "2026-11-03"}
+{"t": 1795985640.6, "min": 0.01, "ev": "prep_done", "date": "2026-11-03", "cached": true}
+{"t": 1795985640.6, "min": 0.01, "ev": "prep_start", "date": "2026-11-09"}
+{"t": 1795985640.6, "min": 0.01, "ev": "prep_done", "date": "2026-11-09", "cached": true}
+{"t": 1795985643.9, "min": 0.07, "ev": "rent", "host": "TeslaV100-CA-63220986", "iid": 63220986, "machine": 145320, "gpu": "Tesla V100", "geo": "British Columbia, CA", "country": "CA", "dph": 0.2014, "jobs": 21}
+{"t": 1795985645.0, "min": 0.09, "ev": "rent", "host": "TeslaV100-US-63220989", "iid": 63220989, "machine": 33537, "gpu": "Tesla V100", "geo": "Minnesota, US", "country": "US", "dph": 0.2121, "jobs": 21}
+{"t": 1795985672.8, "min": 0.55, "ev": "up", "host": "TeslaV100-CA-63220986", "gpu_check": "Tesla V100-PCIE-32GB, 32768 MiB, 580.178.04"}
+{"t": 1795985686.5, "min": 0.78, "ev": "up", "host": "TeslaV100-US-63220989", "gpu_check": "Tesla V100-SXM2-32GB, 32768 MiB, 580.159.03"}
+{"t": 1795985765.5, "min": 2.1, "ev": "setup_ok", "host": "TeslaV100-CA-63220986", "setup_min": 2.0}
+{"t": 1795985776.1, "min": 2.27, "ev": "setup_ok", "host": "TeslaV100-US-63220989", "setup_min": 2.2}
+{"t": 1795985801.0, "min": 2.69, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 0", "run_s": 23.72}
+{"t": 1795985816.5, "min": 2.95, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 0", "run_s": 23.72}
+{"t": 1795985830.2, "min": 3.17, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 1 x1.5", "run_s": 23.38}
+{"t": 1795985843.3, "min": 3.39, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 1 x1.5", "run_s": 23.5}
+{"t": 1795985861.6, "min": 3.7, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 2 x1.5", "run_s": 23.39}
+{"t": 1795985874.6, "min": 3.91, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 2 x1.5", "run_s": 23.48}
+{"t": 1795985888.3, "min": 4.14, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 3 x1.5", "run_s": 23.38}
+{"t": 1795985901.3, "min": 4.36, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 3 x1.5", "run_s": 23.51}
+{"t": 1795985918.5, "min": 4.65, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 4 x1.5", "run_s": 23.4}
+{"t": 1795985931.6, "min": 4.86, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 4 x1.5", "run_s": 23.45}
+{"t": 1795985945.3, "min": 5.09, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 5 x1.5", "run_s": 23.4}
+{"t": 1795985958.5, "min": 5.31, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 5 x1.5", "run_s": 23.46}
+{"t": 1795985972.1, "min": 5.54, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 6 x1.5", "run_s": 23.38}
+{"t": 1795985985.3, "min": 5.76, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 6 x1.5", "run_s": 23.44}
+{"t": 1795985999.0, "min": 5.99, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 7 x1.5", "run_s": 23.39}
+{"t": 1795986012.1, "min": 6.21, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 7 x1.5", "run_s": 23.41}
+{"t": 1795986027.3, "min": 6.46, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 8 x1.5", "run_s": 23.39}
+{"t": 1795986040.4, "min": 6.68, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 8 x1.5", "run_s": 23.47}
+{"t": 1795986054.1, "min": 6.91, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 9 x1.5", "run_s": 23.39}
+{"t": 1795986067.2, "min": 7.12, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 9 x1.5", "run_s": 23.44}
+{"t": 1795986080.8, "min": 7.35, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 10 x1.5", "run_s": 23.36}
+{"t": 1795986094.0, "min": 7.57, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 10 x1.5", "run_s": 23.47}
+{"t": 1795986107.6, "min": 7.8, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 11 x1.5", "run_s": 23.48}
+{"t": 1795986120.8, "min": 8.02, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 11 x1.5", "run_s": 23.31}
+{"t": 1795986134.4, "min": 8.24, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 12 x1.5", "run_s": 23.46}
+{"t": 1795986147.5, "min": 8.46, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 12 x1.5", "run_s": 23.35}
+{"t": 1795986161.1, "min": 8.69, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 13 x1.5", "run_s": 23.39}
+{"t": 1795986174.2, "min": 8.91, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 13 x1.5", "run_s": 23.4}
+{"t": 1795986187.9, "min": 9.14, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 14 x1.5", "run_s": 23.36}
+{"t": 1795986201.2, "min": 9.36, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 14 x1.5", "run_s": 23.45}
+{"t": 1795986214.9, "min": 9.59, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 15 x1.5", "run_s": 23.4}
+{"t": 1795986228.1, "min": 9.81, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 15 x1.5", "run_s": 23.45}
+{"t": 1795986252.2, "min": 10.21, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 16 x1.5", "run_s": 23.44}
+{"t": 1795986253.1, "min": 10.22, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 16 x1.5", "run_s": 23.4}
+{"t": 1795986277.3, "min": 10.63, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 17 x1.5", "run_s": 23.42}
+{"t": 1795986278.2, "min": 10.64, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 17 x1.5", "run_s": 23.39}
+{"t": 1795986302.5, "min": 11.05, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 18 x1.5", "run_s": 23.4}
+{"t": 1795986303.4, "min": 11.06, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 18 x1.5", "run_s": 23.4}
+{"t": 1795986329.0, "min": 11.49, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 19 x1.5", "run_s": 23.47}
+{"t": 1795986330.0, "min": 11.5, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 19 x1.5", "run_s": 23.39}
+{"t": 1795986354.1, "min": 11.91, "ev": "job_done", "host": "TeslaV100-US-63220989", "job": "mem 2026-11-09 20 x1.5", "run_s": 23.42}
+{"t": 1795986360.4, "min": 12.01, "ev": "job_done", "host": "TeslaV100-CA-63220986", "job": "mem 2026-11-03 20 x1.5", "run_s": 23.4}
+{"t": 1795986365.1, "min": 12.09, "ev": "destroy", "host": "TeslaV100-CA-63220986", "iid": 63220986, "why": "no work left for it", "cost": 0.0553}
+{"t": 1795986367.4, "min": 12.13, "ev": "destroy", "host": "TeslaV100-US-63220989", "iid": 63220989, "why": "no work left for it", "cost": 0.0576}
+{"t": 1795986378.2, "min": 12.31, "ev": "end_check", "instances_left": 0}
+{"t": 1795986379.0, "min": 12.32, "ev": "manifest", "jobs_done": 42, "cost": 0.1129, "credit_after": 1.6189523279000042}

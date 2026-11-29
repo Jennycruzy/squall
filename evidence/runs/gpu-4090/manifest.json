@@ -1,0 +1,36 @@
+{
+ "run_id": "gpu-4090",
+ "started": 1795984830.6099267,
+ "ended": 1795985433.6797705,
+ "minutes": 10.1,
+ "stop_reason": "all jobs finished",
+ "jobs_total": 3,
+ "jobs_done": 3,
+ "jobs_failed": {},
+ "hosts": [
+  {
+   "iid": 63219801,
+   "machine": 51618,
+   "gpu": "RTX 4090",
+   "geo": "The Netherlands, NL",
+   "country": "NL",
+   "dph": 0.4414,
+   "created": 1795984836.560604,
+   "ended": 1795985422.804842,
+   "state": "done",
+   "cost": 0.0922,
+   "jobs_done": [
+    "mem 2026-11-05 0",
+    "mem 2026-11-11 0",
+    "mem 2026-11-17 0"
+   ],
+   "gpu_check": "NVIDIA GeForce RTX 4090, 24564 MiB, 580.95.05"
+  }
+ ],
+ "countries": [
+  "NL"
+ ],
+ "cost_from_rates": 0.0922,
+ "credit_before": 1.9811844807000032,
+ "credit_after": 1.8133968567000025
+}

@@ -6,7 +6,7 @@
 
 Europe's weather centre runs 50 forecasts at once on a supercomputer. Squall runs the same kind of 50-member ensemble, from ECMWF's own starting points, on GPUs rented by the minute on Vast. Over 10 start dates its average came within 1-4% of ECMWF's own 50-member ensemble at days 7 and 10 for upper-air height, temperature and wind; 10 rented GPUs made the 500-member record 4x faster than one GPU, for $2.78.
 
-### [Open the live page](https://squall-app.vercel.app) · [Verify it in 60 seconds](#verify-it-in-60-seconds-no-account-no-keys) · [Receipts](docs/RECEIPTS.md)
+### [Open the live page](https://squall-app.vercel.app) · [Verify it in 60 seconds](#verify-it-in-60-seconds-no-account-no-keys) · [How we built it](docs/HOW-WE-BUILT.md) · [Receipts](docs/RECEIPTS.md)
 
 [![The live page: the run on a map, every rented GPU, the score against ECMWF](docs/page.png)](https://squall-app.vercel.app)
 
@@ -20,10 +20,10 @@ pip install -e ".[test]" && pytest -q && squall verify
 You will see (abridged):
 
 ```
-sha256: 61 files ok
+sha256: 111 files ok
 record: 10 start dates, 500 ensemble members
 speed: 51 forecasts on 1 GPU took 26.6 min; 507 on 10 GPUs took 65.3 min = 4.05x faster than one GPU at the measured rate
-GPU busy: 4.05 h on 25 hosts (nvidia-smi, >= 50% utilisation)
+GPU busy: 4.93 h on 38 hosts (nvidia-smi, >= 50% utilisation)
 VERIFY OK
 ```
 
@@ -40,10 +40,12 @@ nvidia-smi logs. Change one byte of any receipt and it prints `VERIFY FAILED`.
 | **4.0x** | 507 forecasts on 10 rented GPUs in 65 min, against 51 forecasts on one Tesla V100 in 26.6 min | [speed.json](evidence/speed.json) |
 | **3.2%** | how far the same 10-day forecast drifts between GPU models, as a share of ECMWF's ensemble spread | [butterfly.json](evidence/butterfly/butterfly.json) |
 | **51 forecasts, 8 GPUs, 4 countries, 22 min, $0.63** | the live run of 2026-11-29 (cost from Vast's invoice) | [manifest.json](evidence/runs/live-2026-11-29/manifest.json) · [bill.json](evidence/runs/live-2026-11-29/bill.json) |
+| **2.5% / identical** | GPU test on 3 more dates: RTX 3090 (machine A), RTX 3090 (machine B), RTX 4090 gave bit-identical forecasts; the worst pair of different models differs by this share of ECMWF's spread at day 10 (verdict: small) | [summary.json](evidence/gpu-test/summary.json) |
+| **0.33 → 0.13** | the spread fix on 3 held-out dates: gap between spread and error, before and after widening the perturbations 2x (verdict: IMPROVED) | [test.json](evidence/spread/test.json) |
 | **minute 10.1 → 11.5** | in the live run a GPU was destroyed on purpose; the coordinator declared it lost 84 s later, its 7 forecasts finished on another GPU, and all 51 completed | [events.jsonl](evidence/runs/live-2026-11-29/events.jsonl) |
 | **0 instances left** | after every run the coordinator lists Vast instances until none with the run's label remains | `end_check` lines in each run's `events.jsonl` |
-| **4.05 GPU-hours** | real GPU work for this project (nvidia-smi, 50%+ utilisation, every 10 s, 25 hosts) | [gpu_busy.json](evidence/gpu_busy.json) |
-| **$3.86** | every run listed in this README, from Vast's invoice | `bill.json` in each [run folder](evidence/runs/) |
+| **4.93 GPU-hours** | real GPU work for this project (nvidia-smi, 50%+ utilisation, every 10 s, 38 hosts) | [gpu_busy.json](evidence/gpu_busy.json) |
+| **$4.51** | every run listed in this README, from Vast's invoice | `bill.json` in each [run folder](evidence/runs/) |
 
 ## On the live page (1 minute)
 
@@ -120,7 +122,7 @@ Spread is how far the members fan out; for a well-tuned ensemble it matches the 
 | 10 m wind | 5 | 0.72 | 1.00 |
 | 10 m wind | 10 | 0.86 | 0.99 |
 
-Squall's members fan out less than its error (ratio below 1), as the Pangu-Weather authors also report for perturbed-start ensembles. ECMWF's ensemble also perturbs the model itself, which a single AI model run from perturbed starts does not; that is the main reason its spread is wider and its 2 m temperature closer.
+Squall's members fan out less than its error (ratio below 1), as the Pangu-Weather authors also report for perturbed-start ensembles. ECMWF's ensemble also perturbs the model itself, which a single AI model run from perturbed starts does not; that is the main reason its spread is wider and its 2 m temperature closer. We fixed most of the gap: see *The spread fix* below.
 
 ## Does the GPU you rent change the forecast?
 
@@ -134,15 +136,71 @@ No, not in any way that matters. The same forecast run on an RTX 3090, an RTX 40
 | 7 | 5.1 | 403 | 1.3% |
 | 10 | 18.3 | 569 | 3.2% |
 
+**Repeated on 3 more start dates and 5 rented GPUs** (rule written first: [PROTOCOL-GPU-TEST.txt](evidence/PROTOCOL-GPU-TEST.txt)):
+
+| GPU pair | Day-10 gap / ECMWF spread |
+|---|---|
+| RTX 3090 (machine A) · Tesla V100 | 2.5% |
+| RTX 3090 (machine B) · Tesla V100 | 2.5% |
+| RTX 4090 · Tesla V100 | 2.5% |
+| RTX 3090 (machine A) · RTX 3090 (machine B) | identical |
+| RTX 3090 (machine A) · RTX 4090 | identical |
+| RTX 3090 (machine B) · RTX 4090 | identical |
+
+RTX 3090 (machine A), RTX 3090 (machine B), RTX 4090 produced **bit-identical** 10-day forecasts on every date; only the older Tesla V100 differs, by 2.5% of the spread. Verdict by the rule: **small**. Two different RTX 3090 machines agree exactly, so the gap comes from the GPU model, not the machine (control holds). Did not run: RTX A5000 (the host could not download the model; a faster model source was added after this). Every pair, date and day: [summary.json](evidence/gpu-test/summary.json).
+
 The 3090 and 4090 gave bit-identical fields; the V100 differs. Re-running on the same GPU gave identical fields (repeat gap 0), so the gap comes from the GPU model, not run-to-run noise. Rule written before the run: under 10% of the spread = small.
 
-Start 2026-11-18 00 UTC, one member, each GPU twice. GPUs: RTX 3090, RTX 4090, Tesla V100-SXM2-32GB. Hashes of each GPU's day-10 field and the full results: [evidence/butterfly](evidence/butterfly/).
+First test: start 2026-11-18 00 UTC, one member, each GPU twice. GPUs: RTX 3090, RTX 4090, Tesla V100-SXM2-32GB. Hashes of each GPU's day-10 field and the full results: [evidence/butterfly](evidence/butterfly/).
+
+## The spread fix: found, improved, tested on dates it never saw
+
+The record showed Squall's members fanning out less than their error (see *Spread and error* above). The fix: widen the starting perturbations by a factor alpha. The rule was committed before any run ([PROTOCOL-SPREAD.txt](evidence/PROTOCOL-SPREAD.txt)): choose alpha on two tuning dates, then test it on 3 dates it never saw, 20 members each, against the record's own members 1-20.
+
+- **Tuning** (3 and 9 Nov): gap from a well-tuned ensemble, mean |1 - spread/error|: alpha 1 = 0.30, alpha 1.5 = 0.18, alpha 2.0 = 0.14. Chosen: **2**.
+- **Held-out test** (13, 15, 19 Nov): gap **0.33 → 0.13** (61% smaller); CRPS, averaged over days 1-10, lower on all four fields: **yes**; largest rise in the error of the average at days 5 and 10: **+5.3%**.
+- **Verdict by the rule: IMPROVED**, not FIXED: the rule allowed the error of the average to rise by at most 3% at days 5 and 10, and it rose 5.3% for 500 hPa height at day 5. At day 10 the error of the average fell for 500 hPa height and wind.
+
+| Field | Day | spread/error before | after | CRPS before | after | error of average before | after |
+|---|---|---|---|---|---|---|---|
+| 2 m temperature | 1 | 0.45 | 0.82 | 0.456 | 0.456 | 0.861 | 0.914 |
+| 2 m temperature | 5 | 0.51 | 0.76 | 0.798 | 0.751 | 1.581 | 1.589 |
+| 2 m temperature | 10 | 0.75 | 0.87 | 1.108 | 1.064 | 2.258 | 2.253 |
+| 850 hPa temperature | 1 | 0.44 | 0.74 | 0.465 | 0.455 | 0.805 | 0.854 |
+| 850 hPa temperature | 5 | 0.65 | 0.93 | 0.853 | 0.822 | 1.635 | 1.661 |
+| 850 hPa temperature | 10 | 0.84 | 0.95 | 1.390 | 1.338 | 2.817 | 2.798 |
+| 10 m wind | 1 | 0.45 | 0.76 | 0.635 | 0.615 | 1.134 | 1.198 |
+| 10 m wind | 5 | 0.67 | 0.90 | 1.212 | 1.177 | 2.426 | 2.489 |
+| 10 m wind | 10 | 0.82 | 0.94 | 1.720 | 1.648 | 3.512 | 3.409 |
+| 500 hPa height | 1 | 0.73 | 1.20 | 26.993 | 29.209 | 48.012 | 55.033 |
+| 500 hPa height | 5 | 0.72 | 1.06 | 122.114 | 122.624 | 282.233 | 297.280 |
+| 500 hPa height | 10 | 0.85 | 1.04 | 271.363 | 250.322 | 612.875 | 573.764 |
+
+CRPS (continuous ranked probability score) scores the whole ensemble, not just its average; lower is better. Every row, date and day: [test.json](evidence/spread/test.json); the choice: [tune.json](evidence/spread/tune.json).
 
 ## What renting many GPUs buys
 
 One Tesla V100 ran all 51 forecasts of a start date in **26.6 min** ([speed-1gpu](evidence/runs/speed-1gpu/manifest.json)), setup and downloads included: 31 s per forecast. The record's 507 forecasts took **65.3 min** on 10 rented GPUs; at the one-GPU rate they would take 4.4 hours. That is **4.05x** faster ([speed.json](evidence/speed.json), recomputed by `squall verify`).
 
 Renting more GPUs does not shrink the fixed part of each GPU's time: about 2 minutes to start, install and load the model. The gain grows with the work per GPU, which is why the record (51 forecasts per GPU) gains far more than one 51-forecast date spread over 8 GPUs.
+
+## How we built it
+
+Every stage had to pass a test before the next one started, and every test's rule was committed before the test ran.
+
+| Stage | What had to pass | Receipt |
+|---|---|---|
+| 1. Idea tests on free CPUs | Pangu from ECMWF's free data forecasts close to ECMWF; an 8-member ensemble beats one run | [HOW-WE-BUILT.md](docs/HOW-WE-BUILT.md#1-prove-the-idea-before-writing-the-product-28-29-nov-free-cpus) |
+| 2. Offline tests | 30 tests: grid maths, scoring, CRPS, budget, lost-host and crash handling | [tests/](tests/) |
+| 3. Paid dry run | 2 GPUs, one destroyed on purpose, every instance destroyed at the end | [dry2](evidence/runs/dry2/) |
+| 4. The record | 10 dates, rule committed first | [PROTOCOL-RECORD.txt](evidence/PROTOCOL-RECORD.txt) |
+| 5. Live run and speed-up | recovery on camera; 4x measured against one GPU | [speed.json](evidence/speed.json) |
+| 6. GPU test, wider | verdict small, control holds | [PROTOCOL-GPU-TEST.txt](evidence/PROTOCOL-GPU-TEST.txt) |
+| 7. Spread fix | tuned on 2 dates, tested on 3 unseen: gap 61% smaller, IMPROVED | [PROTOCOL-SPREAD.txt](evidence/PROTOCOL-SPREAD.txt) |
+
+Before any paid GPU run, four gates: a test that fails if the GPU code calls a missing name; the exact GPU code run end to end on a CPU with real data; one canary GPU first; a code error on any GPU stops the whole run within a minute. Each was added after a real failure, and each failure is in the story.
+
+Full story with every receipt: **[docs/HOW-WE-BUILT.md](docs/HOW-WE-BUILT.md)**.
 
 ## How it works
 
@@ -197,14 +255,16 @@ squall verify
 Expected output (abridged):
 
 ```
-sha256: 61 files ok
+sha256: 111 files ok
 record: 10 start dates, 500 ensemble members
   Z500  day 10: Squall 50  595.80 | ECMWF single  747.47 -> beats ECMWF's single forecast, 20% lower error (10 of 10 starts) | ECMWF 50  577.63 -> within 3% of ECMWF's ensemble mean
   T850  day 10: Squall 50    2.72 | ECMWF single    3.37 -> beats ECMWF's single forecast, 19% lower error (10 of 10 starts) | ECMWF 50    2.62 -> within 4% of ECMWF's ensemble mean
   T2m   day 10: Squall 50    2.23 | ECMWF single    2.45 -> beats ECMWF's single forecast, 9% lower error (10 of 10 starts) | ECMWF 50    1.91 -> within 16% of ECMWF's ensemble mean
   U10   day 10: Squall 50    3.43 | ECMWF single    4.48 -> beats ECMWF's single forecast, 24% lower error (10 of 10 starts) | ECMWF 50    3.37 -> within 2% of ECMWF's ensemble mean
 speed: 51 forecasts on 1 GPU took 26.6 min; 507 on 10 GPUs took 65.3 min = 4.05x faster than one GPU at the measured rate
-GPU busy: 4.05 h on 25 hosts (nvidia-smi, >= 50% utilisation)
+spread fix: gap 0.33 -> 0.13 on held-out dates, verdict IMPROVED
+GPU test: worst different-model gap 2.5% of spread at day 10, verdict SMALL
+GPU busy: 4.93 h on 38 hosts (nvidia-smi, >= 50% utilisation)
 VERIFY OK
 ```
 
@@ -277,10 +337,18 @@ VERIFY OK
 |---|---|---|---|---|---|---|
 | [dry1](evidence/runs/dry1/) | first test, stopped at once (a status-check bug) | 0 | 0 (4) | - | 2 | $0.03 |
 | [dry2](evidence/runs/dry2/) | test: 2 GPUs, one destroyed on purpose | 4 | 2 (3) | CA, US | 29 | $0.31 |
+| [gpu-3090a](evidence/runs/gpu-3090a/) | GPU test: RTX 3090, machine A | 3 | 1 (2) | RS | 10 | $0.06 |
+| [gpu-3090b](evidence/runs/gpu-3090b/) | GPU test: RTX 3090, machine B | 3 | 1 (1) | FR | 7 | $0.03 |
+| [gpu-4090](evidence/runs/gpu-4090/) | GPU test: RTX 4090 | 3 | 1 (1) | NL | 10 | $0.09 |
+| [gpu-a5000](evidence/runs/gpu-a5000/) | GPU test: RTX A5000 (could not download the model) | 0 | 0 (1) | - | 13 | $0.05 |
+| [gpu-v100](evidence/runs/gpu-v100/) | GPU test: Tesla V100 | 3 | 1 (1) | US | 4 | $0.02 |
 | [live-2026-11-29](evidence/runs/live-2026-11-29/) | the live run | 51 | 8 (9) | CA, FR, UA, US | 22 | $0.63 |
 | [record](evidence/runs/record/) | the 10-date record | 507 | 10 (13) | CA, CZ, ES, FR, NO, RS, UA, US | 65 | $2.74 |
 | [record-fill](evidence/runs/record-fill/) | the record's last 3 members (after a slow host) | 3 | 1 (1) | US | 9 | $0.04 |
 | [speed-1gpu](evidence/runs/speed-1gpu/) | one-GPU timing for the speed-up | 51 | 1 (1) | US | 27 | $0.11 |
+| [spread-a1.5](evidence/runs/spread-a1.5/) | spread fix, tuning, alpha 1.5 | 42 | 2 (2) | CA, US | 12 | $0.14 |
+| [spread-a2.0](evidence/runs/spread-a2.0/) | spread fix, tuning, alpha 2.0 | 42 | 2 (2) | SE, US | 15 | $0.11 |
+| [spread-test](evidence/runs/spread-test/) | spread fix, held-out test | 63 | 3 (3) | CA, US | 13 | $0.17 |
 
 Rented counts include GPUs that were replaced (lost, never started, or slow).
 

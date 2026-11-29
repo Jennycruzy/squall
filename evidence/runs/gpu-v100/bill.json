@@ -1,0 +1,11 @@
+{
+ "run_id": "gpu-v100",
+ "instances": 1,
+ "parts": {
+  "gpu": 0.017,
+  "storage": 0.002
+ },
+ "total": 0.019,
+ "rates_estimate": 0.0298,
+ "source": "vastai show invoices"
+}

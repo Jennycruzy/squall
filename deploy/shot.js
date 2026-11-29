@@ -22,6 +22,7 @@ const { chromium } = require(process.env.PW || "playwright");
     }
     await page.screenshot({ path: `${out}-${name}-run.png` });
     for (const tab of ["score", "gpu", "how"]) {
+      if (tab === "score") { await page.click(`#tabs button[data-tab=score]`); await page.waitForTimeout(300); await page.$eval("#tab-score", (e) => e.scrollTo(0, 1500)); await page.waitForTimeout(300); await page.screenshot({ path: `${out}-${name}-spreadfix.png` }); await page.$eval("#tab-score", (e) => e.scrollTo(0, 0)); }
       await page.click(`#tabs button[data-tab=${tab}]`);
       await page.waitForTimeout(300);
       await page.screenshot({ path: `${out}-${name}-${tab}.png` });

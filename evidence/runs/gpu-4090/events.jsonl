@@ -1,0 +1,10 @@
+{"t": 1795984832.7, "min": 0.03, "ev": "start", "jobs": 3, "hosts": 1, "budget": 0.1, "max_min": 25, "credit": 1.9811844807000032}
+{"t": 1795984836.6, "min": 0.1, "ev": "rent", "host": "RTX4090-NL-63219801", "iid": 63219801, "machine": 51618, "gpu": "RTX 4090", "geo": "The Netherlands, NL", "country": "NL", "dph": 0.4414, "jobs": 3}
+{"t": 1795984939.0, "min": 1.81, "ev": "up", "host": "RTX4090-NL-63219801", "gpu_check": "NVIDIA GeForce RTX 4090, 24564 MiB, 580.95.05"}
+{"t": 1795985273.3, "min": 7.38, "ev": "setup_ok", "host": "RTX4090-NL-63219801", "setup_min": 7.3}
+{"t": 1795985330.4, "min": 8.33, "ev": "job_done", "host": "RTX4090-NL-63219801", "job": "mem 2026-11-05 0", "run_s": 12.6}
+{"t": 1795985371.8, "min": 9.02, "ev": "job_done", "host": "RTX4090-NL-63219801", "job": "mem 2026-11-11 0", "run_s": 12.01}
+{"t": 1795985415.4, "min": 9.75, "ev": "job_done", "host": "RTX4090-NL-63219801", "job": "mem 2026-11-17 0", "run_s": 11.38}
+{"t": 1795985422.8, "min": 9.87, "ev": "destroy", "host": "RTX4090-NL-63219801", "iid": 63219801, "why": "no work left for it", "cost": 0.0922}
+{"t": 1795985433.7, "min": 10.05, "ev": "end_check", "instances_left": 0}
+{"t": 1795985434.4, "min": 10.06, "ev": "manifest", "jobs_done": 3, "cost": 0.0922, "credit_after": 1.8133968567000025}

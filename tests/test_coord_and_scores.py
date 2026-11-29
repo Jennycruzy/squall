@@ -149,3 +149,22 @@ def test_speedup():
     multi = {"run_id": "b", "minutes": 65.0, "hosts": [{"gpu": "x", "jobs_done": ["mem d 1"]}] * 10}
     sp = receipts.speedup(single, multi, 500)
     assert sp["single_forecasts"] == 52 and abs(sp["one_gpu_estimate_minutes"] - 250.0) < 1e-9 and sp["speedup"] == round(250 / 65, 2)
+
+
+def test_spread_scores_and_verdict(tmp_path):
+    from squall import spread as sp
+    rd = _fake_run(tmp_path, members=6)   # members +-0.1 around truth: tiny spread, tiny error
+    rows = sp.ensemble_scores(str(rd / "raw"), str(rd / "raw"), "2026-11-01", range(1, 7))
+    r = [x for x in rows if x["field"] == "Z500" and x["day"] == 3][0]
+    assert r["members"] == 6 and r["rmse_mean"] < 1e-5 and abs(r["spread"] - 0.1095) < 1e-3
+    base = sp.summarise(rows)
+    wider = sp.summarise([dict(x, ratio=1.0, crps=x["crps"] * 0.5) for x in rows])
+    v = sp.verdict(base, wider)
+    assert v["verdict"] in ("FIXED", "IMPROVED") and v["gap_after"] == 0.0
+
+
+def test_gpu_gaps(tmp_path):
+    from squall import spread as sp
+    rd = _fake_run(tmp_path, members=1)
+    g = sp.gpu_gaps({"a": str(rd / "raw"), "b": str(rd / "raw")}, str(rd / "raw"), ["2026-11-01"])
+    assert g["pairs"]["a|b"]["2026-11-01"][9] == 0.0 and abs(g["spread"]["2026-11-01"][0] - 2.0) < 1e-6

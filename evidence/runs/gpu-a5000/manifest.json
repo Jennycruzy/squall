@@ -1,0 +1,30 @@
+{
+ "run_id": "gpu-a5000",
+ "started": 1795984830.6207252,
+ "ended": 1795985594.5057955,
+ "minutes": 12.7,
+ "stop_reason": "no hosts left",
+ "jobs_total": 3,
+ "jobs_done": 0,
+ "jobs_failed": {},
+ "hosts": [
+  {
+   "iid": 63219799,
+   "machine": 154257,
+   "gpu": "RTX A5000",
+   "geo": "District of Columbia, US",
+   "country": "US",
+   "dph": 0.2138,
+   "created": 1795984836.2432785,
+   "ended": 1795985582.6645517,
+   "state": "lost",
+   "cost": 0.0572,
+   "jobs_done": [],
+   "gpu_check": "NVIDIA RTX A5000, 24564 MiB, 595.91.07"
+  }
+ ],
+ "countries": [],
+ "cost_from_rates": 0.0572,
+ "credit_before": 1.9811844807000032,
+ "credit_after": 1.773882889700003
+}
