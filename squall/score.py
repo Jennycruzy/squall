@@ -29,6 +29,8 @@ def score_date(raw: str, date: str) -> dict:
             acc.add(fields)
     rows = []
     for d in DAYS:
+        if f"truth_Z500_d{d:02d}" not in ref:
+            continue  # that day has not happened yet when this was scored
         for k in FIELDS:
             key = f"{k}_d{d:02d}"
             truth = ref[f"truth_{k}_d{d:02d}"]

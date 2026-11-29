@@ -53,6 +53,14 @@ def cmd_busy(a) -> int:
     return 0
 
 
+def cmd_page(a) -> int:
+    from squall.page import build
+    site = build(a.www, a.out, a.live, a.record.split(",") if a.record else [], a.butterfly, a.towns,
+                 a.daily.split(",") if a.daily else None)
+    print(json.dumps({k: (v if k != "record" else len(v.get("table", []))) for k, v in site.items() if k in ("built", "record")}))
+    return 0
+
+
 def cmd_verify(a) -> int:
     from squall.receipts import verify
     return verify(a.evidence)
@@ -83,6 +91,15 @@ def main(argv=None) -> int:
     b.add_argument("run_ids", nargs="+")
     b.add_argument("--out", default="runs")
     b.set_defaults(f=cmd_busy)
+    pg = sub.add_parser("page", help="build the static page data")
+    pg.add_argument("--www", required=True)
+    pg.add_argument("--live")
+    pg.add_argument("--record", help="comma list of record run ids")
+    pg.add_argument("--daily", help="comma list of daily run ids")
+    pg.add_argument("--butterfly", default="evidence/butterfly/butterfly.json")
+    pg.add_argument("--towns", help="towns.json")
+    pg.add_argument("--out", default="runs")
+    pg.set_defaults(f=cmd_page)
     v = sub.add_parser("verify", help="re-compute every headline number from evidence/ and check sha256")
     v.add_argument("--evidence", default="evidence")
     v.set_defaults(f=cmd_verify)

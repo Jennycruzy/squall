@@ -1,0 +1,98 @@
+{
+ "start": "2026-11-18 00 UTC",
+ "field": "Z500 (m2/s2)",
+ "gpus": {
+  "r3090": "NVIDIA GeForce RTX 3090, 570.153.02, 24576 MiB",
+  "r4090": "NVIDIA GeForce RTX 4090, 570.133.07, 24564 MiB",
+  "v100": "Tesla V100-SXM2-32GB, 580.178.04, 32768 MiB"
+ },
+ "hashes_day10_z500": {
+  "r3090": "f1c44979704125fde564bf2f0d7aff69fecc04ddfb2f25184bf4140b2bfc2473",
+  "r4090": "f1c44979704125fde564bf2f0d7aff69fecc04ddfb2f25184bf4140b2bfc2473",
+  "v100": "cfcb29a3154757911f5fcf749316d3d90db4056db964c901d21c6b0d21064db2"
+ },
+ "days": [
+  {
+   "day": 1,
+   "gap": 0.32060513746425917,
+   "gap_T850": 0.0028740259412211636,
+   "spread": 41.5712841194722,
+   "spread_T850": 0.6430941044439197,
+   "repeat_gap": 0.0
+  },
+  {
+   "day": 2,
+   "gap": 0.5302926947810408,
+   "gap_T850": 0.004336198501321717,
+   "spread": 78.70246395111849,
+   "spread_T850": 0.7835101409726349,
+   "repeat_gap": 0.0
+  },
+  {
+   "day": 3,
+   "gap": 0.8655906694999754,
+   "gap_T850": 0.006178038013182105,
+   "spread": 126.94076567824555,
+   "spread_T850": 0.922923388731457,
+   "repeat_gap": 0.0
+  },
+  {
+   "day": 4,
+   "gap": 1.2465337872886586,
+   "gap_T850": 0.009120897567543486,
+   "spread": 185.84634979375357,
+   "spread_T850": 1.1406882111913041,
+   "repeat_gap": 0.0
+  },
+  {
+   "day": 5,
+   "gap": 1.9375396924522734,
+   "gap_T850": 0.013029551357713689,
+   "spread": 253.01913357437434,
+   "spread_T850": 1.3991411519548898,
+   "repeat_gap": 0.0
+  },
+  {
+   "day": 6,
+   "gap": 3.018977679083579,
+   "gap_T850": 0.02024919577850727,
+   "spread": 325.17963268286775,
+   "spread_T850": 1.6571300290647797,
+   "repeat_gap": 0.0
+  },
+  {
+   "day": 7,
+   "gap": 5.094642716066548,
+   "gap_T850": 0.030920872223913515,
+   "spread": 402.50374537499476,
+   "spread_T850": 1.9546691000734084,
+   "repeat_gap": 0.0
+  },
+  {
+   "day": 8,
+   "gap": 7.493884254887842,
+   "gap_T850": 0.0418986830834261,
+   "spread": 471.95725296804875,
+   "spread_T850": 2.187927098051529,
+   "repeat_gap": 0.0
+  },
+  {
+   "day": 9,
+   "gap": 12.449126695550348,
+   "gap_T850": 0.06985218991356539,
+   "spread": 527.0494620483809,
+   "spread_T850": 2.358837770800602,
+   "repeat_gap": 0.0
+  },
+  {
+   "day": 10,
+   "gap": 18.29476692446246,
+   "gap_T850": 0.1070129920667451,
+   "spread": 568.6967781003127,
+   "spread_T850": 2.5481067513533464,
+   "repeat_gap": 0.0
+  }
+ ],
+ "answer": "No, not in any way that matters. The same forecast run on an RTX 3090, an RTX 4090 and a Tesla V100 drifts apart by 18.3 m\u00b2/s\u00b2 in 500 hPa height after 10 days. ECMWF's own ensemble spread that day was 569. That is 3.2%, so mixing marketplace GPUs is safe for an ensemble.",
+ "note": "The 3090 and 4090 gave bit-identical fields; the V100 differs. Re-running on the same GPU gave identical fields (repeat gap 0), so the gap comes from the GPU model, not run-to-run noise. Rule written before the run: under 10% of the spread = small."
+}

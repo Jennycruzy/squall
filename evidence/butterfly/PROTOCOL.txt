@@ -1,0 +1,15 @@
+BUTTERFLY TEST + S1 (frozen 28 Nov 2026 before any result)
+Model: Pangu-Weather 24 h ONNX (same file everywhere), onnxruntime-gpu, same code, same inputs.
+GPUs: 3 different models rented on Vast (e.g. RTX 3090, RTX 4090, one more), plus the Kaggle CPU numbers.
+Run A (S1 check): start 2026-11-26 00Z, 1 day. ACCEPT S1 if each GPU's day-1 error vs the
+  2026-11-27 analysis is within 1% of the CPU result (Z500 47.50, T850 0.828, T2m 0.889, U10 1.129).
+Run B (butterfly): start ECMWF HRES 2026-11-18 00Z, 10 days (10 x 24 h), run TWICE on each GPU.
+Measured each day: lat-weighted RMS gap between GPUs (all pairs) for Z500, T850, T2m, U10;
+  same-GPU repeat gap (control); error vs ECMWF analysis that day; ECMWF ensemble spread that day.
+Finding, decided by the day-10 Z500 cross-GPU gap divided by the ECMWF ENS spread (same day):
+  < 10%  = SMALL  ("mixing marketplace GPUs is safe for ensembles")
+  10-50% = MEDIUM
+  > 50%  = LARGE  ("the GPU you rent changes the 10-day forecast")
+Control must hold: same-GPU repeat gap at day 10 < 1/10 of the cross-GPU gap, else the finding is
+  reported as "run-to-run noise", not a GPU effect.
+Budget cap $0.60, every instance destroyed at the end.

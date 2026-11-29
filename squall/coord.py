@@ -247,6 +247,9 @@ class Run:
             self.lose(h, f"heartbeat stopped for {int(time.time() - h.hb_seen)} s")
             return
         self.pull(h)
+        h.polls = getattr(h, "polls", 0) + 1
+        if h.polls % 6 == 0:
+            self.save_gpu_log(h)  # about once a minute, so a lost host's GPU receipt survives
         for job, why in list(h.failed.items()):
             c = canon(job)
             if c in self.done or job in h.handled_fail:
@@ -334,6 +337,11 @@ class Run:
         for h in idle:
             busy = [x for x in self.hosts if x.state == "working" and len(self.pending(x)) >= 16]
             if not busy:
+                others_busy = [x for x in self.hosts if x is not h and x.state in ("starting", "setup", "working")
+                               and self.pending(x)]
+                standby = [x for x in idle if x is not h and x.state == "working"]
+                if others_busy and not standby:
+                    continue  # keep one idle host ready to take over if a busy one is lost
                 self.destroy(h, "no work left for it")  # nothing worth moving: stop paying for it
                 continue
             v = max(busy, key=lambda x: len(self.pending(x)))

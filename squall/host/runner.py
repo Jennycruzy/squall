@@ -135,6 +135,23 @@ def fetch(target: str, **req) -> None:
     raise RuntimeError(f"download failed {os.path.basename(target)}: {last!r}"[:300])
 
 
+def fetch_parallel(target: str, parts: list, **common) -> None:
+    """Several ECMWF requests at once (one connection each), joined into one GRIB file (GRIB files concatenate)."""
+    from concurrent.futures import ThreadPoolExecutor
+    if os.path.exists(target) and os.path.getsize(target) > 0:
+        return
+    names = [f"{target}.p{i}" for i in range(len(parts))]
+    with ThreadPoolExecutor(max_workers=min(8, len(parts))) as ex:
+        list(ex.map(lambda a: fetch(a[0], **common, **a[1]), zip(names, parts)))
+    with open(target + ".part", "wb") as out:
+        for n in names:
+            with open(n, "rb") as f:
+                while chunk := f.read(1 << 22):
+                    out.write(chunk)
+            os.remove(n)
+    os.replace(target + ".part", target)
+
+
 def stack_state(g: dict, num: int):
     import numpy as np
     from squall.core import LEVELS, UPPER, SURFACE, G
@@ -159,8 +176,12 @@ class DateData:
         self.hres = stack_state({**read_grib(f"{d}/h_pl.grib2"), **{(k[0], 0, 0, k[3]): v for k, v in read_grib(f"{d}/h_sf.grib2").items()}}, 0)
         self.mdir = f"{d}/members"
         if not os.path.exists(f"{d}/mean.npz"):
-            fetch(f"{d}/e_pl.grib2", stream="enfo", type="pf", number=list(range(1, 51)), levtype="pl", levelist=LEVELS, param=UPPER, **base)
-            fetch(f"{d}/e_sf.grib2", stream="enfo", type="pf", number=list(range(1, 51)), levtype="sfc", param=SURFACE, **base)
+            ens = dict(stream="enfo", type="pf", **base)
+            # 5 variables x 2 halves of the members = 10 connections at once
+            halves = [list(range(1, 26)), list(range(26, 51))]
+            fetch_parallel(f"{d}/e_pl.grib2", [dict(param=[p], number=h) for p in UPPER for h in halves],
+                           levtype="pl", levelist=LEVELS, **ens)
+            fetch_parallel(f"{d}/e_sf.grib2", [dict(number=h) for h in halves], levtype="sfc", param=SURFACE, **ens)
             n1 = split_members(f"{d}/e_pl.grib2", self.mdir + "/pl")
             n2 = split_members(f"{d}/e_sf.grib2", self.mdir + "/sf")
             if n1 != list(range(1, 51)) or n2 != list(range(1, 51)):
@@ -298,7 +319,11 @@ def job_ref(date: str) -> None:
     def flat(g):
         return {(k[0], 0 if k[0] in ("2t", "10u", "10v") else k[1], k[2], k[3]): v for k, v in g.items()}
     d0 = dt.date.fromisoformat(date)
-    for k in range(0, 11):
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    # an analysis is on the mirror about 8 h after its time; later days are scored by a later run
+    days = [k for k in range(0, 11) if dt.datetime.combine(d0 + dt.timedelta(days=k), dt.time()) + dt.timedelta(hours=9) < now]
+    out["days_available"] = np.array(days)
+    for k in days:
         day = (d0 + dt.timedelta(days=k)).isoformat()
         fetch(f"{d}/a{k:02d}_pl.grib2", date=day, time=0, step=0, stream="oper", type="fc", **pl)
         fetch(f"{d}/a{k:02d}_sf.grib2", date=day, time=0, step=0, stream="oper", type="fc", **sf)
@@ -311,9 +336,12 @@ def job_ref(date: str) -> None:
     for k, st in enumerate(steps, 1):
         for f, v in pick(g, 0, st).items():
             out[f"hres_{f}_d{k:02d}"] = coarse(v)
+    from concurrent.futures import ThreadPoolExecutor
+    ensreq = dict(date=date, time=0, stream="enfo", type="pf", number=list(range(1, 51)))
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        list(ex.map(lambda a: fetch(a[0], step=a[1], **ensreq, **a[2]),
+                    [(f"{d}/e{k:02d}_{n}.grib2", st, q) for k, st in enumerate(steps, 1) for n, q in (("pl", pl), ("sf", sf))]))
     for k, st in enumerate(steps, 1):
-        fetch(f"{d}/e{k:02d}_pl.grib2", date=date, time=0, step=st, stream="enfo", type="pf", number=list(range(1, 51)), **pl)
-        fetch(f"{d}/e{k:02d}_sf.grib2", date=date, time=0, step=st, stream="enfo", type="pf", number=list(range(1, 51)), **sf)
         g = flat({**read_grib(f"{d}/e{k:02d}_pl.grib2"), **read_grib(f"{d}/e{k:02d}_sf.grib2")})
         nums = sorted({key[2] for key in g})
         if nums != list(range(1, 51)):

@@ -90,3 +90,28 @@ def test_town_products():
     assert np.allclose(p["p_frost"][:, 0], 0.3)
     assert np.allclose(p["p_wind"][:, 1], 1.0)
     assert np.allclose(p["p_heat"], 0.0)
+
+
+def test_png_and_mercator(tmp_path):
+    import zlib
+    from squall import page
+    lat = np.linspace(90, -90, 181)
+    rows = page.mercator_rows(lat, 360)
+    assert rows[0] == 5 and rows[-1] == 175 and abs(rows[180] - 90) <= 1  # +-85 deg ends, equator mid
+    f = np.tile(np.linspace(-30, 30, 181)[:, None], (1, 360))
+    p = tmp_path / "x.png"
+    page.field_png(f, str(p))
+    b = p.read_bytes()
+    assert b[:8] == b"\x89PNG\r\n\x1a\n"
+    w, h = int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+    assert (w, h) == (360, 360)
+    i = b.index(b"IDAT")
+    n = int.from_bytes(b[i - 4:i], "big")
+    raw = zlib.decompress(b[i + 4:i + 4 + n])
+    assert len(raw) == h * (1 + 4 * w)
+
+
+def test_place_lookup():
+    from squall import page
+    assert page.place("Quebec, CA") == page.PLACES["Quebec"]
+    assert page.place("Czechia, CZ") == page.PLACES["CZ"]
