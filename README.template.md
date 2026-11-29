@@ -2,7 +2,9 @@
 
 {{LEAD}}
 
-[Live page](https://squall.38-49-216-59.sslip.io) · [Video](https://squall.38-49-216-59.sslip.io/files/squall-demo.mp4) · [Check it yourself](#check-it-yourself-in-60-seconds-no-keys) · [Receipts](evidence/)
+[![tests](https://github.com/Jennycruzy/squall/actions/workflows/tests.yml/badge.svg)](https://github.com/Jennycruzy/squall/actions/workflows/tests.yml)
+
+[Live page](https://squall.38-49-216-59.sslip.io) · [Check it yourself](#check-it-yourself-in-60-seconds-no-keys) · [Receipts](evidence/)
 
 Big weather centres run ensembles (many forecasts from slightly different starting points) because one forecast cannot tell you how sure it is. ECMWF runs 50 at a time on a supercomputer. A small national weather office, a university or a farm co-op has no supercomputer, so it gets one forecast or none.
 

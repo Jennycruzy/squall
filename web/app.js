@@ -123,9 +123,9 @@
     const box = $("#tab-record");
     const runs = (site.daily || []).slice().reverse();
     box.appendChild(el("h3", "A new run on Vast every day"));
-    if (!runs.length) { box.appendChild(el("p", "The first daily run is listed here once it finishes.", "muted")); }
+
     const t = el("table");
-    t.innerHTML = "<tr><th>Run</th><th>GPUs</th><th>Forecasts</th><th>Min</th><th>Cost</th></tr>" +
+    t.innerHTML = "<tr><th>Run (00 UTC start)</th><th>GPUs</th><th>Forecasts</th><th>Min</th><th>Cost</th></tr>" +
       runs.map((r) => `<tr><td>${esc(r.run_id)}</td><td>${r.hosts.length}</td><td>${r.jobs_done}</td><td>${fmt(r.minutes, 0)}</td><td>${money(r.cost)}</td></tr>`).join("");
     box.appendChild(t);
     if (site.record) {

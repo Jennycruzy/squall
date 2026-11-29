@@ -13,7 +13,7 @@ RUN=daily-$TODAY
 $PY -u -m squall.cli run --date $TODAY --members 50 --gpus 2 --budget 0.30 --max-minutes 45 --max-dph 0.30 \
   --ref-dates $YDAY --towns-ij /root/squall/towns/towns_ij.npy --run-id $RUN --out /root/squall/runs >> /root/squall/runs/$RUN.out 2>&1
 # yesterday's run gets its ECMWF numbers (day 1 truth is in today's reference file)
-PREV=daily-$YDAY
+PREV=daily-$YDAY; [ -d /root/squall/runs/$PREV ] || PREV=live-$YDAY
 [ -e /root/squall/runs/$RUN/raw/r_$YDAY.npz ] && [ -d /root/squall/runs/$PREV/raw ] && cp /root/squall/runs/$RUN/raw/r_$YDAY.npz /root/squall/runs/$PREV/raw/
 # today's run becomes the page's forecast once all its members are in
 python3 -c "import json,sys; m=json.load(open('/root/squall/runs/$RUN/manifest.json')); sys.exit(0 if m['jobs_done'] >= 51 else 1)" 2>/dev/null && echo $RUN > /root/squall/LIVE_RUN

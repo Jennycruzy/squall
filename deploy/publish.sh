@@ -5,8 +5,8 @@ cd /root/squall/app
 PY=/root/squall/.venv/bin/python
 RUNS=/root/squall/runs
 LIVE=$(cat /root/squall/LIVE_RUN 2>/dev/null || true)
-DAILY=$(ls -d $RUNS/daily-*/ 2>/dev/null | xargs -r -n1 basename | paste -sd, -)
-for d in $(echo "$DAILY" | tr , ' '); do [ -e $RUNS/$d/raw/r_${d#daily-}.npz ] && $PY -m squall.cli score $d --out $RUNS > /dev/null || true; done
+DAILY=$(ls -d $RUNS/live-*/ $RUNS/daily-*/ 2>/dev/null | xargs -r -n1 basename | sort -t- -k2 | paste -sd, -)
+for d in $(echo "$DAILY" | tr , ' '); do [ -e $RUNS/$d/raw/r_${d#*-}.npz ] && $PY -m squall.cli score $d --out $RUNS > /dev/null || true; done
 STAGE=/root/squall/www-stage
 rm -rf $STAGE && mkdir -p $STAGE
 $PY -m squall.cli page --www $STAGE --out $RUNS --record ${RECORD:-record} ${LIVE:+--live $LIVE} ${DAILY:+--daily $DAILY} \

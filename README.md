@@ -2,7 +2,9 @@
 
 Europe's weather centre runs 50 forecasts at once on a supercomputer. We ran 50 from its own starting points on 8 rented GPUs in 4 countries: 22 minutes, $0.61. Over 10 past start dates, their average beat ECMWF's own single forecast at day 10 on every field, every date (9-24% lower error).
 
-[Live page](https://squall.38-49-216-59.sslip.io) · [Video](https://squall.38-49-216-59.sslip.io/files/squall-demo.mp4) · [Check it yourself](#check-it-yourself-in-60-seconds-no-keys) · [Receipts](evidence/)
+[![tests](https://github.com/Jennycruzy/squall/actions/workflows/tests.yml/badge.svg)](https://github.com/Jennycruzy/squall/actions/workflows/tests.yml)
+
+[Live page](https://squall.38-49-216-59.sslip.io) · [Check it yourself](#check-it-yourself-in-60-seconds-no-keys) · [Receipts](evidence/)
 
 Big weather centres run ensembles (many forecasts from slightly different starting points) because one forecast cannot tell you how sure it is. ECMWF runs 50 at a time on a supercomputer. A small national weather office, a university or a farm co-op has no supercomputer, so it gets one forecast or none.
 
