@@ -1,0 +1,24 @@
+SQUALL SPREAD FIX - rule written before any of these runs (29 Nov 2026).
+
+Finding being addressed (evidence/record/scores.json): Squall's members fan out less than the error of their
+average (spread/error ratio 0.45-0.87; ECMWF's ensemble 0.90-1.06). A well-tuned ensemble has a ratio near 1.
+
+Fix tried: widen the starting perturbations by a factor alpha:
+  member m start = HRES start + alpha * (ECMWF ENS member m - mean of the 50 members)   (alpha = 1 is the record)
+
+Members 1-20 everywhere (20-member ensembles, compared like for like; the record's alpha = 1 runs give the
+baseline from its members 1-20). Truth, grid, weights and fields exactly as the record (PROTOCOL-RECORD.txt).
+
+Step 1, tuning (dates used only for choosing alpha): 3 Nov and 9 Nov 2026, alpha in {1.5, 2.0}.
+  Choose the alpha with the smallest mean |1 - spread/error| over the 4 fields and days 1-10 on these dates.
+  Ties go to the smaller alpha.
+Step 2, test on held-out dates never used for tuning: 13, 15, 19 Nov 2026, chosen alpha vs alpha = 1.
+  Reported per field at days 1, 3, 5, 7, 10, both ensembles: spread/error ratio, error of the ensemble average
+  (latitude-weighted RMSE), and CRPS (fair ensemble CRPS, latitude-weighted).
+Verdict, fixed now (held-out dates, mean over the 4 fields and days 1-10):
+  FIXED       if mean |1 - spread/error| drops by at least a third AND mean CRPS is lower AND the error of the
+              average at days 5 and 10 rises by no more than 3% on any field;
+  IMPROVED    if the spread/error gap drops but one of the other two conditions fails (stated which);
+  NOT FIXED   otherwise.
+Whatever comes out is published, with every number, next to the record. No date is dropped after results.
+Code: squall/score.py (crps), squall/core.py (perturbed_start alpha). Budget cap $0.50.

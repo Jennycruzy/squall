@@ -1,0 +1,21 @@
+SQUALL GPU TEST, WIDER - rule written before any of these runs (29 Nov 2026).
+
+Question: does the GPU model you rent change the forecast, by how much, next to the real forecast uncertainty?
+Earlier test (evidence/butterfly): one start (18 Nov), one member, RTX 3090 / RTX 4090 / Tesla V100: day-10 500 hPa
+height gap = 3.2% of ECMWF's ensemble spread.
+
+This test: the same forecast (member 0 = Pangu-Weather from ECMWF's HRES start, 10 x 24 h) for 3 more starts,
+5, 11 and 17 Nov 2026 00 UTC, on 5 rented GPUs:
+  RTX 3090 (machine A), RTX 3090 (machine B, a different host: same-model control), RTX 4090, Tesla V100, RTX A5000.
+Same code, same model file (sha256 checked), same inputs.
+Measured per start and day: latitude-weighted RMS difference of 500 hPa height between every pair of GPUs,
+on the 1-degree grid the scores use; ECMWF's 50-member ensemble spread that day (from the record's reference files).
+
+Verdict, fixed now, on the worst pair of DIFFERENT models at day 10, averaged over the starts:
+  gap / spread < 10%  -> SMALL ("mixing marketplace GPUs is safe for an ensemble")
+  10-50%              -> MEDIUM
+  > 50%               -> LARGE ("the GPU you rent changes the 10-day forecast")
+Control: the two RTX 3090 machines should agree far more closely than different models (gap below 1/10 of the
+worst different-model gap); if not, the result is reported as machine-to-machine noise, not a GPU-model effect.
+Whatever comes out is published together with the earlier 18 Nov test. A GPU that fails to run is listed.
+Code: squall/butterfly.py. Budget cap $0.25.
