@@ -1,0 +1,13 @@
+{
+ "run_id": "dry2",
+ "instances": 3,
+ "parts": {
+  "gpu": 0.176,
+  "storage": 0.017,
+  "download": 0.112,
+  "upload": 0.002
+ },
+ "total": 0.307,
+ "rates_estimate": 0.1311,
+ "source": "vastai show invoices"
+}

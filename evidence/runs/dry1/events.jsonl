@@ -1,0 +1,17 @@
+{"t": 1795956578.1, "min": 0.01, "ev": "start", "jobs": 5, "hosts": 2, "budget": 0.4, "max_min": 45, "credit": 7.293089391000001}
+{"t": 1795956579.8, "min": 0.04, "ev": "rent", "host": "TeslaV100-UA-63171595", "iid": 63171595, "gpu": "Tesla V100", "geo": "Ukraine, UA", "country": "UA", "dph": 0.1614, "jobs": 2}
+{"t": 1795956581.0, "min": 0.06, "ev": "rent", "host": "RTX3090-US-63171596", "iid": 63171596, "gpu": "RTX 3090", "geo": "Oklahoma, US", "country": "US", "dph": 0.1885, "jobs": 3}
+{"t": 1795956630.5, "min": 0.88, "ev": "up", "host": "RTX3090-US-63171596", "gpu_check": "NVIDIA GeForce RTX 3090, 24576 MiB, 595.91.07"}
+{"t": 1795956634.5, "min": 0.95, "ev": "up", "host": "TeslaV100-UA-63171595", "gpu_check": "Tesla V100-SXM2-32GB, 32768 MiB, 580.178.04"}
+{"t": 1795956669.4, "min": 1.53, "ev": "destroy", "host": "RTX3090-US-63171596", "iid": 63171596, "why": "ssh failed 3x", "cost": 0.0046}
+{"t": 1795956669.4, "min": 1.53, "ev": "lost", "host": "RTX3090-US-63171596", "why": "ssh failed 3x", "unfinished": 3}
+{"t": 1795956669.4, "min": 1.53, "ev": "replace", "jobs": 3}
+{"t": 1795956670.3, "min": 1.55, "ev": "destroy", "host": "TeslaV100-UA-63171595", "iid": 63171595, "why": "ssh failed 3x", "cost": 0.0041}
+{"t": 1795956670.3, "min": 1.55, "ev": "lost", "host": "TeslaV100-UA-63171595", "why": "ssh failed 3x", "unfinished": 2}
+{"t": 1795956670.3, "min": 1.55, "ev": "replace", "jobs": 2}
+{"t": 1795956671.6, "min": 1.57, "ev": "rent", "host": "RTX3090-CZ-63171752", "iid": 63171752, "gpu": "RTX 3090", "geo": "Czechia, CZ", "country": "CZ", "dph": 0.1961, "jobs": 3}
+{"t": 1795956672.0, "min": 1.58, "ev": "rent", "host": "RTX3090-US-63171754", "iid": 63171754, "gpu": "RTX 3090", "geo": "California, US", "country": "US", "dph": 0.1747, "jobs": 2}
+{"t": 1795956704.9, "min": 2.13, "ev": "destroy", "host": "RTX3090-CZ-63171752", "iid": 63171752, "why": "run end: signal", "cost": 0.0018}
+{"t": 1795956705.9, "min": 2.14, "ev": "destroy", "host": "RTX3090-US-63171754", "iid": 63171754, "why": "run end: signal", "cost": 0.0016}
+{"t": 1795956706.6, "min": 2.15, "ev": "end_check", "instances_left": 0}
+{"t": 1795956707.3, "min": 2.17, "ev": "manifest", "jobs_done": 0, "cost": 0.0121, "credit_after": 7.275982893000002}

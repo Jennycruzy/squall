@@ -1,0 +1,197 @@
+{
+ "run_id": "live-2026-11-29",
+ "started": 1795963271.401071,
+ "ended": 1795964596.1559072,
+ "minutes": 22.1,
+ "stop_reason": "all jobs finished",
+ "jobs_total": 51,
+ "jobs_done": 51,
+ "jobs_failed": {},
+ "hosts": [
+  {
+   "iid": 63183723,
+   "gpu": "Tesla V100",
+   "geo": "Missouri, US",
+   "country": "US",
+   "dph": 0.1612,
+   "created": 1795963274.5115497,
+   "ended": 1795963932.4009826,
+   "state": "done",
+   "cost": 0.0497,
+   "jobs_done": [
+    "mem 2026-11-29 0",
+    "mem 2026-11-29 16",
+    "mem 2026-11-29 24",
+    "mem 2026-11-29 32",
+    "mem 2026-11-29 40",
+    "mem 2026-11-29 48",
+    "mem 2026-11-29 8"
+   ],
+   "gpu_check": "Tesla V100-SXM2-32GB, 32768 MiB, 580.178.04"
+  },
+  {
+   "iid": 63183725,
+   "gpu": "Tesla V100",
+   "geo": "British Columbia, CA",
+   "country": "CA",
+   "dph": 0.2014,
+   "created": 1795963275.4587033,
+   "ended": 1795963950.6554801,
+   "state": "done",
+   "cost": 0.0525,
+   "jobs_done": [
+    "mem 2026-11-29 1",
+    "mem 2026-11-29 17",
+    "mem 2026-11-29 25",
+    "mem 2026-11-29 33",
+    "mem 2026-11-29 41",
+    "mem 2026-11-29 49",
+    "mem 2026-11-29 9"
+   ],
+   "gpu_check": "Tesla V100-PCIE-32GB, 32768 MiB, 580.178.04"
+  },
+  {
+   "iid": 63183727,
+   "gpu": "RTX 3090",
+   "geo": "Hungary, HU",
+   "country": "HU",
+   "dph": 0.2147,
+   "created": 1795963276.463393,
+   "ended": 1795963878.0881178,
+   "state": "lost",
+   "cost": 0.0445,
+   "jobs_done": [],
+   "gpu_check": "NVIDIA GeForce RTX 3090, 24576 MiB, 595.99.02"
+  },
+  {
+   "iid": 63183728,
+   "gpu": "RTX 3090",
+   "geo": "Ontario, CA",
+   "country": "CA",
+   "dph": 0.2119,
+   "created": 1795963278.209092,
+   "ended": 1795964299.2514806,
+   "state": "done",
+   "cost": 0.0731,
+   "jobs_done": [
+    "mem 2026-11-29 11",
+    "mem 2026-11-29 19",
+    "mem 2026-11-29 27",
+    "mem 2026-11-29 3",
+    "mem 2026-11-29 35",
+    "mem 2026-11-29 43"
+   ],
+   "gpu_check": "NVIDIA GeForce RTX 3090, 24576 MiB, 580.173.02"
+  },
+  {
+   "iid": 63183730,
+   "gpu": "Tesla V100",
+   "geo": "Colorado, US",
+   "country": "US",
+   "dph": 0.2014,
+   "created": 1795963280.4486947,
+   "ended": 1795963881.1480625,
+   "state": "done",
+   "cost": 0.0495,
+   "jobs_done": [
+    "mem 2026-11-29 12",
+    "mem 2026-11-29 20",
+    "mem 2026-11-29 28",
+    "mem 2026-11-29 36",
+    "mem 2026-11-29 4",
+    "mem 2026-11-29 44"
+   ],
+   "gpu_check": "Tesla V100-SXM2-32GB, 32768 MiB, 580.159.03"
+  },
+  {
+   "iid": 63183732,
+   "gpu": "RTX 3090",
+   "geo": "France, FR",
+   "country": "FR",
+   "dph": 0.2028,
+   "created": 1795963281.3820393,
+   "ended": 1795964123.351572,
+   "state": "done",
+   "cost": 0.0785,
+   "jobs_done": [
+    "mem 2026-11-29 13",
+    "mem 2026-11-29 21",
+    "mem 2026-11-29 29",
+    "mem 2026-11-29 37",
+    "mem 2026-11-29 45",
+    "mem 2026-11-29 5"
+   ],
+   "gpu_check": "NVIDIA GeForce RTX 3090, 24576 MiB, 595.99.02"
+  },
+  {
+   "iid": 63183733,
+   "gpu": "RTX 3090",
+   "geo": "Ukraine, UA",
+   "country": "UA",
+   "dph": 0.2547,
+   "created": 1795963282.3301318,
+   "ended": 1795964242.3400764,
+   "state": "done",
+   "cost": 0.084,
+   "jobs_done": [
+    "mem 2026-11-29 14",
+    "mem 2026-11-29 22",
+    "mem 2026-11-29 30",
+    "mem 2026-11-29 38",
+    "mem 2026-11-29 46",
+    "mem 2026-11-29 6"
+   ],
+   "gpu_check": "NVIDIA GeForce RTX 3090, 24576 MiB, 595.99.02"
+  },
+  {
+   "iid": 63183739,
+   "gpu": "Tesla V100",
+   "geo": "Utah, US",
+   "country": "US",
+   "dph": 0.2014,
+   "created": 1795963283.8397474,
+   "ended": 1795964581.844867,
+   "state": "done",
+   "cost": 0.0961,
+   "jobs_done": [
+    "mem 2026-11-29 15",
+    "mem 2026-11-29 23",
+    "mem 2026-11-29 31",
+    "mem 2026-11-29 39",
+    "mem 2026-11-29 47",
+    "mem 2026-11-29 7"
+   ],
+   "gpu_check": "Tesla V100-SXM2-32GB, 32768 MiB, 580.178.04"
+  },
+  {
+   "iid": 63184907,
+   "gpu": "Tesla V100",
+   "geo": "Minnesota, US",
+   "country": "US",
+   "dph": 0.2121,
+   "created": 1795963963.2207656,
+   "ended": 1795964584.5615003,
+   "state": "done",
+   "cost": 0.0511,
+   "jobs_done": [
+    "mem 2026-11-29 10",
+    "mem 2026-11-29 18",
+    "mem 2026-11-29 2",
+    "mem 2026-11-29 26",
+    "mem 2026-11-29 34",
+    "mem 2026-11-29 42",
+    "mem 2026-11-29 50"
+   ],
+   "gpu_check": "Tesla V100-SXM2-32GB, 32768 MiB, 580.173.02"
+  }
+ ],
+ "countries": [
+  "CA",
+  "FR",
+  "UA",
+  "US"
+ ],
+ "cost_from_rates": 0.579,
+ "credit_before": 3.5096501860000044,
+ "credit_after": 2.9058785960000044
+}

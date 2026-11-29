@@ -1,0 +1,13 @@
+{
+ "run_id": "record",
+ "instances": 13,
+ "parts": {
+  "gpu": 1.853,
+  "storage": 0.281,
+  "download": 0.573,
+  "upload": 0.034
+ },
+ "total": 2.741,
+ "rates_estimate": 1.8009,
+ "source": "vastai show invoices"
+}

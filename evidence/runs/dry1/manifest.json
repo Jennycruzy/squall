@@ -1,0 +1,68 @@
+{
+ "run_id": "dry1",
+ "started": 1795956577.3960862,
+ "ended": 1795956706.5996606,
+ "minutes": 2.2,
+ "stop_reason": "signal",
+ "jobs_total": 5,
+ "jobs_done": 0,
+ "jobs_failed": {},
+ "hosts": [
+  {
+   "iid": 63171595,
+   "gpu": "Tesla V100",
+   "geo": "Ukraine, UA",
+   "country": "UA",
+   "dph": 0.1614,
+   "created": 1795956579.7777596,
+   "ended": 1795956670.3263931,
+   "state": "lost",
+   "cost": 0.0041,
+   "jobs_done": [],
+   "gpu_check": "Tesla V100-SXM2-32GB, 32768 MiB, 580.178.04"
+  },
+  {
+   "iid": 63171596,
+   "gpu": "RTX 3090",
+   "geo": "Oklahoma, US",
+   "country": "US",
+   "dph": 0.1885,
+   "created": 1795956581.0273511,
+   "ended": 1795956669.432384,
+   "state": "lost",
+   "cost": 0.0046,
+   "jobs_done": [],
+   "gpu_check": "NVIDIA GeForce RTX 3090, 24576 MiB, 595.91.07"
+  },
+  {
+   "iid": 63171752,
+   "gpu": "RTX 3090",
+   "geo": "Czechia, CZ",
+   "country": "CZ",
+   "dph": 0.1961,
+   "created": 1795956671.554104,
+   "ended": 1795956704.90536,
+   "state": "done",
+   "cost": 0.0018,
+   "jobs_done": [],
+   "gpu_check": ""
+  },
+  {
+   "iid": 63171754,
+   "gpu": "RTX 3090",
+   "geo": "California, US",
+   "country": "US",
+   "dph": 0.1747,
+   "created": 1795956672.0400732,
+   "ended": 1795956705.8780537,
+   "state": "done",
+   "cost": 0.0016,
+   "jobs_done": [],
+   "gpu_check": ""
+  }
+ ],
+ "countries": [],
+ "cost_from_rates": 0.0121,
+ "credit_before": 7.293089391000001,
+ "credit_after": 7.275982893000002
+}

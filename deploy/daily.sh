@@ -15,4 +15,7 @@ $PY -u -m squall.cli run --date $TODAY --members 50 --gpus 2 --budget 0.30 --max
 # yesterday's run gets its ECMWF numbers (day 1 truth is in today's reference file)
 PREV=daily-$YDAY
 [ -e /root/squall/runs/$RUN/raw/r_$YDAY.npz ] && [ -d /root/squall/runs/$PREV/raw ] && cp /root/squall/runs/$RUN/raw/r_$YDAY.npz /root/squall/runs/$PREV/raw/
-/root/squall/app/deploy/publish.sh $RUN >> /root/squall/daily.log 2>&1
+# today's run becomes the page's forecast once all its members are in
+python3 -c "import json,sys; m=json.load(open('/root/squall/runs/$RUN/manifest.json')); sys.exit(0 if m['jobs_done'] >= 51 else 1)" 2>/dev/null && echo $RUN > /root/squall/LIVE_RUN
+VASTAI=/root/squall/.venv/bin/vastai /root/squall/app/deploy/evidence.sh $RUN > /dev/null 2>&1 || true
+/root/squall/app/deploy/publish.sh >> /root/squall/daily.log 2>&1

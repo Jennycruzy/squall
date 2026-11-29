@@ -1,0 +1,12 @@
+{
+ "run_id": "record-fill",
+ "instances": 1,
+ "parts": {
+  "gpu": 0.026,
+  "storage": 0.003,
+  "download": 0.014
+ },
+ "total": 0.043,
+ "rates_estimate": 0.0443,
+ "source": "vastai show invoices"
+}
