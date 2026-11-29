@@ -1,30 +1,41 @@
 # Squall
 
+**50 AI weather forecasts on GPUs rented by the minute, scored side by side with Europe's supercomputer ensemble.**
+
 [![tests](https://github.com/Jennycruzy/squall/actions/workflows/tests.yml/badge.svg)](https://github.com/Jennycruzy/squall/actions/workflows/tests.yml)
 
 {{LEAD}}
 
-**[Live page](https://squall.38-49-216-59.sslip.io)** · [Check it yourself (30 s, no keys)](#check-it-yourself-30-seconds-no-keys) · [Key numbers and receipts](#key-numbers-each-with-its-receipt) · [Receipts guide](docs/RECEIPTS.md) · [Method](#method)
+### [Open the live page](https://squall.38-49-216-59.sslip.io) · [Verify it in 60 seconds](#verify-it-in-60-seconds-no-account-no-keys) · [Receipts](docs/RECEIPTS.md)
 
-## The 3-minute judge path
+[![The live page: the run on a map, every rented GPU, the score against ECMWF](docs/page.png)](https://squall.38-49-216-59.sslip.io)
 
-1. **Open the [live page](https://squall.38-49-216-59.sslip.io)** (1 min).
-   - **Run** tab: the live run on a map. Every rented GPU, where it was, what it cost, the GPU destroyed on purpose (red) and, minute by minute, how its work moved to another GPU.
-   - **Score** tab: Squall against ECMWF over 10 start dates.
-   - **GPU test** tab: does the GPU you rent change the forecast?
-   - **Town** tab: type any town (34,253 of them) for a 10-day forecast (values at 00 UTC) with its range across the members and the chance of frost, heat or strong wind. Press ▶ on the day bar to play the 10 days of the members' average.
-   - **Runs** tab: every run with its Vast invoice, and the measured speed-up of many GPUs over one.
-2. **Read [Key numbers](#key-numbers-each-with-its-receipt)** below (1 min). Each number links to the file it comes from.
-3. **Re-check every number yourself** (1 min):
-   ```bash
-   git clone --depth 1 https://github.com/Jennycruzy/squall && cd squall
-   pip install -e ".[test]" && pytest -q && squall verify
-   ```
-   `squall verify` checks the sha256 of every receipt, recomputes the score table from the per-date rows, recomputes the speed-up from the two run manifests, and prints `VERIFY OK`.
+## Verify it in 60 seconds (no account, no keys)
 
-## Key numbers, each with its receipt
+```bash
+git clone --depth 1 https://github.com/Jennycruzy/squall && cd squall
+pip install -e ".[test]" && pytest -q && squall verify
+```
+
+You will see (abridged):
+
+{{VERIFY_SHORT}}
+
+That one command checks the sha256 of every receipt in [`evidence/`](evidence/), recomputes the whole score table
+from the per-date rows, recomputes the speed-up from the two run manifests, and sums the GPU work from the
+nvidia-smi logs. Change one byte of any receipt and it prints `VERIFY FAILED`.
+
+## What it proves, each number with its receipt
 
 {{KEYNUMBERS}}
+
+## On the live page (1 minute)
+
+- **Run:** the live run on a map. Every rented GPU, where it was, what it cost, the GPU destroyed on purpose (red) and, minute by minute, how its work moved to another GPU.
+- **Score:** Squall against ECMWF over 10 start dates.
+- **GPU test:** does the GPU you rent change the forecast?
+- **Town:** type any of 34,253 towns for a 10-day forecast (values at 00 UTC) with its range across the members and the chance of frost, heat or strong wind. Press ▶ on the day bar to play the 10 days of the members' average.
+- **Runs:** every run with its Vast invoice, and the measured speed-up of many GPUs over one.
 
 ## The problem
 
@@ -94,7 +105,7 @@ squall page --www ./site --live <run_id> --record <record_run_id>
 
 `--prep-dir` must be a folder your GPUs can download from (`SQUALL_FILES` points the hosts at its base URL); without it each GPU computes the ensemble mean itself.
 
-## Check it yourself (30 seconds, no keys)
+## Check it yourself, full output
 
 ```bash
 git clone --depth 1 https://github.com/Jennycruzy/squall && cd squall
