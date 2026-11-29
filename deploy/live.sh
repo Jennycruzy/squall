@@ -17,7 +17,7 @@ PW=${PW:-playwright} nohup node deploy/record.js https://squall.38-49-216-59.ssl
 REC=$!
 sleep 8
 $PY -u -m squall.cli run --date $D --members 50 --gpus ${GPUS:-8} --budget $BUDGET --max-minutes 45 --max-dph 0.30 \
-  --kill-after 20 --towns-ij /root/squall/towns/towns_ij.npy --run-id $RUN --out /root/squall/runs > /root/squall/runs/$RUN.out 2>&1
+  --kill-after 20 --prep-dir /var/www/squall/files/prep --towns-ij /root/squall/towns/towns_ij.npy --run-id $RUN --out /root/squall/runs > /root/squall/runs/$RUN.out 2>&1
 wait $SYNC
 echo $RUN > /root/squall/LIVE_RUN
 deploy/publish.sh

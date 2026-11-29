@@ -1,0 +1,15 @@
+{
+ "single_run": "speed-1gpu",
+ "single_gpu": [
+  "Tesla V100"
+ ],
+ "single_forecasts": 51,
+ "single_minutes": 26.6,
+ "single_min_per_forecast": 0.522,
+ "multi_run": "record",
+ "multi_forecasts": 507,
+ "multi_minutes": 65.3,
+ "multi_gpus": 10,
+ "one_gpu_estimate_minutes": 264.4,
+ "speedup": 4.05
+}

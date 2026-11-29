@@ -75,3 +75,77 @@ def test_verify_detects_tampering(tmp_path, capsys):
     p = ev / "record" / "scores.json"
     p.write_text(p.read_text().replace('"date"', '"date" ', 1))
     assert receipts.verify(str(ev)) == 1
+
+
+def test_runner_defines_everything_main_calls():
+    """Every module-level name the host runner calls must exist (a missing one crashes paid GPUs at setup)."""
+    import ast
+    import builtins
+    import inspect
+    from squall.host import runner
+    tree = ast.parse(inspect.getsource(runner))
+    defined = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+    defined |= {t.id for n in tree.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
+    defined |= {a.asname or a.name for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+    local = set()
+    for f in ast.walk(tree):
+        if isinstance(f, (ast.FunctionDef, ast.Lambda)):
+            local |= {a.arg for a in f.args.args}
+            if isinstance(f, ast.FunctionDef):
+                local |= {n.name for n in ast.walk(f) if isinstance(n, ast.FunctionDef) and n is not f}
+        if isinstance(f, (ast.Import, ast.ImportFrom)):
+            local |= {(a.asname or a.name).split(".")[0] for a in f.names}
+        if isinstance(f, (ast.Assign, ast.For, ast.With, ast.comprehension, ast.ExceptHandler, ast.NamedExpr)):
+            for t in ast.walk(f):
+                if isinstance(t, ast.Name) and isinstance(t.ctx, ast.Store):
+                    local.add(t.id)
+            if isinstance(f, ast.ExceptHandler) and f.name:
+                local.add(f.name)
+            if isinstance(f, ast.With):
+                for it in f.items:
+                    if it.optional_vars is not None and isinstance(it.optional_vars, ast.Name):
+                        local.add(it.optional_vars.id)
+    called = {n.func.id for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+    missing = called - defined - local - set(dir(builtins))
+    assert not missing, f"runner calls undefined names: {missing}"
+
+
+def test_setup_crash_aborts_run(tmp_path, monkeypatch):
+    import subprocess
+    from squall import coord
+    r = coord.Run("t", [["mem 2026-11-29 0"]], 1, 1.0, 10, out_root=str(tmp_path))
+    h = coord.Host({"gpu": "RTX 3090", "country": "US", "geo": "X, US", "dph": 0.2}, "squall-t")
+    h.iid, h.state, h.ssh, h.t_created = 1, "setup", ("x", 1), 0
+    r.hosts.append(h)
+
+    def fake_ssh(host, cmd, timeout=60, data=None):
+        out = b"123\nTRACEBACKS 1\n" if "done.log" in cmd else b"NameError: name 'get_model' is not defined\n"
+        return subprocess.CompletedProcess(cmd, 0, out, b"")
+    monkeypatch.setattr(coord, "ssh", fake_ssh)
+    r.poll(h)
+    assert r.fatal and "get_model" in r.fatal
+
+
+def test_host_network_failure_loses_host_not_run(tmp_path, monkeypatch):
+    import subprocess
+    from squall import coord
+    r = coord.Run("t", [["mem 2026-11-29 0"]], 1, 1.0, 10, out_root=str(tmp_path))
+    h = coord.Host({"gpu": "RTX A5000", "country": "US", "geo": "X, US", "dph": 0.2}, "squall-t")
+    h.iid, h.state, h.ssh, h.t_created = 1, "setup", ("x", 1), 0
+    r.hosts.append(h)
+
+    def fake_ssh(host, cmd, timeout=60, data=None):
+        out = b"123\nTRACEBACKS 1\n" if "done.log" in cmd else b"RuntimeError: model download failed from every source\n"
+        return subprocess.CompletedProcess(cmd, 0, out, b"")
+    monkeypatch.setattr(coord, "ssh", fake_ssh)
+    monkeypatch.setattr(coord.vast, "destroy", lambda iid: None)
+    monkeypatch.setattr(r, "orphan", lambda jobs: None)
+    r.poll(h)
+    assert r.fatal is None and h.state == "lost"
+
+
+def test_speedup():
+    single = {"run_id": "a", "minutes": 26.0, "hosts": [{"gpu": "V100", "jobs_done": [f"mem d {m}" for m in range(52)] + ["ref d"]}]}
+    multi = {"run_id": "b", "minutes": 65.0, "hosts": [{"gpu": "x", "jobs_done": ["mem d 1"]}] * 10}
+    sp = receipts.speedup(single, multi, 500)
+    assert sp["single_forecasts"] == 52 and abs(sp["one_gpu_estimate_minutes"] - 250.0) < 1e-9 and sp["speedup"] == round(250 / 65, 2)

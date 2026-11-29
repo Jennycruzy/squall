@@ -121,7 +121,7 @@ def run_summary(run_dir: str) -> dict:
 
 
 def build(www: str, runs: str, live: str | None, record: list[str], butterfly: str | None, towns_json: str | None,
-          daily: list[str] | None = None) -> dict:
+          daily: list[str] | None = None, towns_run: str | None = None, speed: dict | None = None) -> dict:
     data = os.path.join(www, "data")
     os.makedirs(data, exist_ok=True)
     site: dict = {"built": __import__("time").time()}
@@ -149,7 +149,12 @@ def build(www: str, runs: str, live: str | None, record: list[str], butterfly: s
                 field_png(v - 273.15, os.path.join(fd, f"t2m_d{d:02d}.png"))
             if towns_json:
                 from squall.live import build_tiles
-                site["live"]["towns"] = build_tiles(rd, towns_json, os.path.join(data, "towns", live), date)
+                # town values may come from another complete run of the same start date (e.g. with updated town points)
+                tr = os.path.join(runs, towns_run) if towns_run else rd
+                site["live"]["towns"] = build_tiles(tr, towns_json, os.path.join(data, "towns", live), date)
+                site["live"]["towns"]["from_run"] = towns_run or live
+    if speed:
+        site["speed"] = speed
     if butterfly and os.path.exists(butterfly):
         site["butterfly"] = json.load(open(butterfly))
     if daily:

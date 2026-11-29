@@ -143,8 +143,14 @@
    "iid": "63182586",
    "busy_min": 0.8,
    "logged_min": 8.2
+  },
+  {
+   "run": "speed-1gpu",
+   "iid": "63191418",
+   "busy_min": 17.5,
+   "logged_min": 25.5
   }
  ],
- "busy_h": 3.761,
- "logged_h": 10.758
+ "busy_h": 4.053,
+ "logged_h": 11.183
 }

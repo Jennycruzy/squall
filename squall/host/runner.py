@@ -161,41 +161,98 @@ def stack_state(g: dict, num: int):
     return up.astype(np.float32), sf.astype(np.float32)
 
 
+FILES = os.environ.get("SQUALL_FILES", "https://squall.38-49-216-59.sslip.io/files")
+PREP_WAIT_S = int(os.environ.get("SQUALL_PREP_WAIT_S", "600"))
+
+
 class DateData:
-    """Start data for one date: HRES start and the 50 ENS perturbations, cached on disk."""
+    """Start data for one date. HRES start at once; the ensemble mean from the coordinator's shared file
+    (prep), each member's own fields downloaded on demand and in the background. If the shared mean is not
+    published in time, falls back to downloading all 50 members and computing the mean here."""
 
     def __init__(self, date: str):
-        import numpy as np
+        import threading
         from squall.core import LEVELS, UPPER, SURFACE
         self.date = date
-        d = f"/root/data/{date}"
-        os.makedirs(d, exist_ok=True)
+        self.d = f"/root/data/{date}"
+        os.makedirs(self.d + "/members/pl", exist_ok=True)
+        os.makedirs(self.d + "/members/sf", exist_ok=True)
+        self.mdir = self.d + "/members"
         base = dict(date=date, time=0, step=0)
-        fetch(f"{d}/h_pl.grib2", stream="oper", type="fc", levtype="pl", levelist=LEVELS, param=UPPER, **base)
-        fetch(f"{d}/h_sf.grib2", stream="oper", type="fc", levtype="sfc", param=SURFACE, **base)
-        self.hres = stack_state({**read_grib(f"{d}/h_pl.grib2"), **{(k[0], 0, 0, k[3]): v for k, v in read_grib(f"{d}/h_sf.grib2").items()}}, 0)
-        self.mdir = f"{d}/members"
-        if not os.path.exists(f"{d}/mean.npz"):
-            ens = dict(stream="enfo", type="pf", **base)
-            # 5 variables x 2 halves of the members = 10 connections at once
-            halves = [list(range(1, 26)), list(range(26, 51))]
-            fetch_parallel(f"{d}/e_pl.grib2", [dict(param=[p], number=h) for p in UPPER for h in halves],
-                           levtype="pl", levelist=LEVELS, **ens)
-            fetch_parallel(f"{d}/e_sf.grib2", [dict(number=h) for h in halves], levtype="sfc", param=SURFACE, **ens)
-            n1 = split_members(f"{d}/e_pl.grib2", self.mdir + "/pl")
-            n2 = split_members(f"{d}/e_sf.grib2", self.mdir + "/sf")
-            if n1 != list(range(1, 51)) or n2 != list(range(1, 51)):
-                raise RuntimeError(f"ENS members incomplete: pl {len(n1)}, sfc {len(n2)}")
-            su = ss = None
-            for m in range(1, 51):
-                u, s = self.member_raw(m)
-                su = u.astype(np.float64) if su is None else su + u
-                ss = s.astype(np.float64) if ss is None else ss + s
-            np.savez(f"{d}/mean.npz", u=(su / 50).astype(np.float32), s=(ss / 50).astype(np.float32))
-            os.remove(f"{d}/e_pl.grib2")
-            os.remove(f"{d}/e_sf.grib2")
-        z = np.load(f"{d}/mean.npz")
-        self.mean = (z["u"], z["s"])
+        fetch(f"{self.d}/h_pl.grib2", stream="oper", type="fc", levtype="pl", levelist=LEVELS, param=UPPER, **base)
+        fetch(f"{self.d}/h_sf.grib2", stream="oper", type="fc", levtype="sfc", param=SURFACE, **base)
+        self.hres = stack_state({**read_grib(f"{self.d}/h_pl.grib2"),
+                                 **{(k[0], 0, 0, k[3]): v for k, v in read_grib(f"{self.d}/h_sf.grib2").items()}}, 0)
+        self.mean = None
+        self.lock = threading.Lock()
+        self.inflight: dict = {}
+        self.pool = None
+
+    def ensure_mean(self) -> None:
+        import numpy as np
+        if self.mean is not None:
+            return
+        t = time.time()
+        url = f"{FILES}/prep/{self.date}/meandiff.npz"
+        while time.time() - t < PREP_WAIT_S:
+            r = subprocess.run(["curl", "-sf", "--max-time", "30", f"{url}.sha256"], capture_output=True, text=True)
+            if r.returncode == 0 and len(r.stdout.strip()) == 64:
+                want = r.stdout.strip()
+                tgt = f"{self.d}/meandiff.npz"
+                r2 = subprocess.run(["curl", "-sf", "--speed-limit", "500000", "--speed-time", "30", "--max-time", "600",
+                                     "-o", tgt, url])
+                import hashlib
+                if r2.returncode == 0 and hashlib.sha256(open(tgt, "rb").read()).hexdigest() == want:
+                    z = np.load(tgt)
+                    self.mean = (self.hres[0] + z["u"], self.hres[1] + z["s"])
+                    print(f"shared ensemble mean loaded in {time.time() - t:.0f}s", flush=True)
+                    return
+                print("shared mean download failed or checksum mismatch; retrying", flush=True)
+            time.sleep(15)
+        print("shared mean not available; computing it here from all 50 members", flush=True)
+        self._mean_here()
+
+    def _mean_here(self) -> None:
+        import numpy as np
+        from squall.core import LEVELS, UPPER, SURFACE
+        base = dict(date=self.date, time=0, step=0)
+        ens = dict(stream="enfo", type="pf", **base)
+        halves = [list(range(1, 26)), list(range(26, 51))]
+        fetch_parallel(f"{self.d}/e_pl.grib2", [dict(param=[p], number=h) for p in UPPER for h in halves],
+                       levtype="pl", levelist=LEVELS, **ens)
+        fetch_parallel(f"{self.d}/e_sf.grib2", [dict(number=h) for h in halves], levtype="sfc", param=SURFACE, **ens)
+        n1 = split_members(f"{self.d}/e_pl.grib2", self.mdir + "/pl")
+        n2 = split_members(f"{self.d}/e_sf.grib2", self.mdir + "/sf")
+        if n1 != list(range(1, 51)) or n2 != list(range(1, 51)):
+            raise RuntimeError(f"ENS members incomplete: pl {len(n1)}, sfc {len(n2)}")
+        su = ss = None
+        for m in range(1, 51):
+            u, s_ = self.member_raw(m)
+            su = u.astype(np.float64) if su is None else su + u
+            ss = s_.astype(np.float64) if ss is None else ss + s_
+        self.mean = ((su / 50).astype(np.float32), (ss / 50).astype(np.float32))
+
+    def _fetch_member(self, m: int) -> None:
+        from squall.core import LEVELS, UPPER, SURFACE
+        ens = dict(date=self.date, time=0, step=0, stream="enfo", type="pf", number=[m])
+        pl, sf = f"{self.mdir}/pl/m{m:02d}.grib2", f"{self.mdir}/sf/m{m:02d}.grib2"
+        fetch_parallel(pl, [dict(param=[p]) for p in UPPER], levtype="pl", levelist=LEVELS, **ens)
+        fetch(sf, levtype="sfc", param=SURFACE, **ens)
+
+    def prefetch(self, members) -> None:
+        from concurrent.futures import ThreadPoolExecutor
+        if self.pool is None:
+            self.pool = ThreadPoolExecutor(max_workers=2)
+        with self.lock:
+            for m in members:
+                if m >= 1 and m not in self.inflight and not os.path.exists(f"{self.mdir}/sf/m{m:02d}.grib2"):
+                    self.inflight[m] = self.pool.submit(self._fetch_member, m)
+
+    def ensure_member(self, m: int) -> None:
+        if os.path.exists(f"{self.mdir}/sf/m{m:02d}.grib2") and os.path.exists(f"{self.mdir}/pl/m{m:02d}.grib2"):
+            return
+        self.prefetch([m])
+        self.inflight[m].result()  # raises if the download failed
 
     def member_raw(self, m: int):
         g = read_grib(f"{self.mdir}/pl/m{m:02d}.grib2")
@@ -206,8 +263,22 @@ class DateData:
         from squall.core import perturbed_start
         if m == 0:
             return self.hres[0].copy(), self.hres[1].copy()
+        self.ensure_mean()
+        self.ensure_member(m)
         u, s = self.member_raw(m)
         return perturbed_start(self.hres[0], self.hres[1], u, s, self.mean[0], self.mean[1])
+
+
+def upcoming(date: str, n: int = 4) -> list:
+    """The next members of this date waiting in this host's queue, for background download."""
+    done = status()
+    out = []
+    if os.path.exists(f"{W}/queue.txt"):
+        for ln in open(f"{W}/queue.txt"):
+            p = ln.split()
+            if len(p) >= 3 and p[0] == "mem" and p[1] == date and ln.strip() not in done:
+                out.append(int(p[2]))
+    return out[:n]
 
 
 def get_model() -> None:
@@ -226,7 +297,9 @@ def get_model() -> None:
     print("model source speeds", speed, flush=True)
     for _, u in sorted(speed, reverse=True) * 2:
         # a stalled connection (under 1 MB/s for 30 s) is dropped and the next source tried; -C - resumes
-        r = subprocess.run(["curl", "-sf", "-C", "-", "--speed-limit", "1000000", "--speed-time", "30", "--max-time", "1500",
+        if os.path.exists(MODEL + ".part"):
+            os.remove(MODEL + ".part")  # start clean on each source (not every server supports resuming)
+        r = subprocess.run(["curl", "-sf", "--speed-limit", "1000000", "--speed-time", "30", "--max-time", "1500",
                             "-o", MODEL + ".part", u])
         if r.returncode != 0:
             print("model download from", u, "stopped, code", r.returncode, flush=True)
@@ -281,7 +354,9 @@ def job_mem(date: str, m: int) -> None:
     if date not in _dates:
         _dates.clear()  # keep one date in memory
         _dates[date] = DateData(date)
-    u, s = _dates[date].start(m)
+    dd = _dates[date]
+    dd.prefetch([k for k in upcoming(date) if k != m and k >= 1])
+    u, s = dd.start(m)
     sess = session()
     tij = towns_index()
     out, towns = {}, []

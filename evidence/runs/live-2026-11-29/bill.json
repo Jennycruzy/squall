@@ -2,12 +2,12 @@
  "run_id": "live-2026-11-29",
  "instances": 9,
  "parts": {
-  "gpu": 0.469,
-  "storage": 0.042,
+  "gpu": 0.492,
+  "storage": 0.044,
   "download": 0.095,
   "upload": 0.002
  },
- "total": 0.608,
+ "total": 0.633,
  "rates_estimate": 0.579,
  "source": "vastai show invoices"
 }

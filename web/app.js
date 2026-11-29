@@ -34,7 +34,12 @@
     const r = site.live || (site.record && site.record.runs[site.record.runs.length - 1]);
     if (!r) { $("#lead").textContent = "No run published yet."; return; }
     const members = r.jobs_done;
-    $("#lead").innerHTML = `Europe's weather centre runs 50 forecasts at once on a supercomputer. This run: <b>${members}</b> forecasts from its own starting points on <b>${r.hosts.filter((h) => h.jobs).length}</b> rented GPUs in <b>${r.countries.length}</b> countries: <b>${Math.round(r.minutes)} min</b>, <b>${money(r.cost)}</b>.`;
+    let rec = "";
+    if (site.record && site.record.table.length) {
+      const g = site.record.table.filter((t) => [7, 10].includes(t.day) && ["Z500", "T850", "U10"].includes(t.field)).map((t) => (t.squall_ens_mean / t.ecmwf_ens_mean - 1) * 100);
+      rec = ` Over ${site.record.table[0].starts} past start dates its average came within <b>${Math.max(0, Math.min(...g)).toFixed(0)}-${Math.max(...g).toFixed(0)}%</b> of ECMWF's own 50-member ensemble at days 7 and 10 (height, upper-air temperature, wind).`;
+    }
+    $("#lead").innerHTML = `Europe's weather centre runs 50 forecasts at once on a supercomputer. This run: <b>${members}</b> forecasts from its own starting points on <b>${r.hosts.filter((h) => h.jobs).length}</b> rented GPUs in <b>${r.countries.length}</b> countries: <b>${Math.round(r.minutes)} min</b>, <b>${money(r.cost)}</b>.${rec}`;
   }
 
   // ---------------------------------------------------------------- run tab + map dots
@@ -86,13 +91,13 @@
     if (!site.record || !site.record.table.length) { box.innerHTML = '<p class="muted">The score appears once a start has been checked against what happened.</p>'; return; }
     const rows = site.record.table;
     const n = rows[0].starts;
-    box.appendChild(el("h3", `Error against what happened, mean over ${n} start dates (lower is better). Green = lower than ECMWF's single forecast on at least 7 of ${n} dates.`));
+    box.appendChild(el("h3", `Error against what happened, mean over ${n} start dates, 1-19 Nov 2026 (lower is better). "vs ECMWF 50" = how much more error than ECMWF's own 50-member ensemble; green = within 5%.`));
     for (const f of ["Z500", "T850", "T2m", "U10"]) {
       const t = el("table");
-      t.innerHTML = `<tr><th>${NAMES[f]} (${UNITS[f]})</th><th>Squall 50</th><th>ECMWF single</th><th>ECMWF 50</th></tr>` +
+      t.innerHTML = `<tr><th>${NAMES[f]} (${UNITS[f]})</th><th>Squall 50</th><th>ECMWF 50</th><th>vs ECMWF 50</th><th>ECMWF single</th></tr>` +
         rows.filter((r) => r.field === f && [1, 3, 5, 7, 10].includes(r.day)).map((r) => {
-          const win = r.squall_ens_mean < r.ecmwf_hres && r.squall_lower_than_hres_on >= Math.ceil(0.7 * r.starts);
-          return `<tr><td>day ${r.day}</td><td class="${win ? "win" : ""}">${fmt(r.squall_ens_mean)}</td><td>${fmt(r.ecmwf_hres)}</td><td>${fmt(r.ecmwf_ens_mean)}</td></tr>`;
+          const pct = (r.squall_ens_mean / r.ecmwf_ens_mean - 1) * 100;
+          return `<tr><td>day ${r.day}</td><td>${fmt(r.squall_ens_mean)}</td><td>${fmt(r.ecmwf_ens_mean)}</td><td class="${pct <= 5 ? "win" : ""}">${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%</td><td>${fmt(r.ecmwf_hres)}</td></tr>`;
         }).join("");
       box.appendChild(t);
       box.appendChild(el("div", "&nbsp;"));
@@ -118,18 +123,23 @@
     box.appendChild(el("p", `<a href="${REPO}/tree/master/evidence/butterfly">Each GPU's results and output hashes</a>.`, "rcpt"));
   }
 
-  // ---------------------------------------------------------------- daily tab
+  // ---------------------------------------------------------------- runs tab: every run, its bill, the speed-up
   function dailyTab() {
     const box = $("#tab-record");
-    const runs = (site.daily || []).slice().reverse();
-    box.appendChild(el("h3", "A new run on Vast every day"));
-
+    const all = [].concat(site.live ? [site.live] : [], site.record ? site.record.runs : [], site.daily || []);
+    const seen = new Set(); const runs = all.filter((r) => !seen.has(r.run_id) && seen.add(r.run_id));
+    if (site.speed) {
+      const sp = site.speed;
+      box.appendChild(el("h3", "What renting many GPUs buys"));
+      box.appendChild(el("p", `One ${esc(sp.single_gpu[0])} ran ${sp.single_forecasts} forecasts in <b>${sp.single_minutes} min</b>. The record's ${sp.multi_forecasts} forecasts took <b>${sp.multi_minutes} min</b> on ${sp.multi_gpus} rented GPUs; at the one-GPU rate they would take ${(sp.one_gpu_estimate_minutes / 60).toFixed(1)} hours: <b>${sp.speedup}x faster</b>. <a href="${REPO}/blob/master/evidence/speed.json">Receipt</a>.`));
+    }
+    box.appendChild(el("h3", "Every run, with Vast's invoice"));
     const t = el("table");
-    t.innerHTML = "<tr><th>Run (00 UTC start)</th><th>GPUs</th><th>Forecasts</th><th>Min</th><th>Cost</th></tr>" +
-      runs.map((r) => `<tr><td>${esc(r.run_id)}</td><td>${r.hosts.length}</td><td>${r.jobs_done}</td><td>${fmt(r.minutes, 0)}</td><td>${money(r.cost)}</td></tr>`).join("");
+    t.innerHTML = "<tr><th>Run</th><th>GPUs</th><th>Forecasts</th><th>Min</th><th>Cost</th></tr>" +
+      runs.map((r) => `<tr><td><a href="${REPO}/tree/master/evidence/runs/${esc(r.run_id)}">${esc(r.run_id)}</a></td><td>${r.hosts.filter((h) => h.jobs).length}</td><td>${r.jobs_done}</td><td>${fmt(r.minutes, 0)}</td><td>${money(r.cost)}</td></tr>`).join("");
     box.appendChild(t);
     if (site.record) {
-      box.appendChild(el("h3", "Past record"));
+      box.appendChild(el("h3", "Record start dates"));
       box.appendChild(el("p", site.record.dates.map((d) => `${esc(d.date)}: ${d.members} members`).join(" · "), "how"));
     }
   }
@@ -237,7 +247,7 @@ squall verify</pre>
         <div style="text-align:right"><b>${data.t[1][d]}°</b></div>`;
       box.appendChild(r);
     }
-    box.appendChild(el("p", `Bar = range of the middle 80% of the ${site.live.towns.members} members at 00 UTC, line = middle member. Chances = share of members below 0 °C, above 35 °C, or with wind above 15 m/s. Nearest 0.25° grid point.`, "how"));
+    box.appendChild(el("p", `Values at <b>00 UTC</b> each day (the model steps 24 h at a time), not the day's high and low. Bar = range of the middle 80% of the ${site.live.towns.members} members, line = middle member. Chances = share of members below 0 °C, above 35 °C, or with wind above 15 m/s. Nearest 0.25° land grid point.`, "how"));
   }
   map.on("click", async (e) => {
     const t = await loadTowns(); if (!t) return;

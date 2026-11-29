@@ -22,7 +22,7 @@ done
 $PY -c "
 import json, glob, os
 from squall.receipts import busy_hours, write_manifest
-runs = sorted(d for d in glob.glob('/root/squall/runs/*') if os.path.isdir(d) and os.path.exists(d + '/manifest.json'))
+runs = sorted(d for d in glob.glob('/root/squall/runs/*') if os.path.basename(d) in os.listdir('evidence/runs'))
 json.dump(busy_hours(runs), open('evidence/gpu_busy.json', 'w'), indent=1)
 write_manifest('evidence')
 "

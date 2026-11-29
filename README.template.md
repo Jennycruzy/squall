@@ -1,76 +1,125 @@
 # Squall
 
-{{LEAD}}
-
 [![tests](https://github.com/Jennycruzy/squall/actions/workflows/tests.yml/badge.svg)](https://github.com/Jennycruzy/squall/actions/workflows/tests.yml)
 
-[Live page](https://squall.38-49-216-59.sslip.io) · [Check it yourself](#check-it-yourself-in-60-seconds-no-keys) · [Receipts](evidence/)
+{{LEAD}}
+
+**[Live page](https://squall.38-49-216-59.sslip.io)** · [Check it yourself (30 s, no keys)](#check-it-yourself-30-seconds-no-keys) · [Key numbers and receipts](#key-numbers-each-with-its-receipt) · [Receipts guide](docs/RECEIPTS.md) · [Method](#method)
+
+## The 3-minute judge path
+
+1. **Open the [live page](https://squall.38-49-216-59.sslip.io)** (1 min).
+   - **Run** tab: the live run on a map. Every rented GPU, where it was, what it cost, the GPU destroyed on purpose (red) and, minute by minute, how its work moved to another GPU.
+   - **Score** tab: Squall against ECMWF over 10 start dates.
+   - **GPU test** tab: does the GPU you rent change the forecast?
+   - **Town** tab: type any town (34,253 of them) for a 10-day forecast (values at 00 UTC) with its range across the members and the chance of frost, heat or strong wind. Press ▶ on the day bar to play the 10 days of the members' average.
+   - **Runs** tab: every run with its Vast invoice, and the measured speed-up of many GPUs over one.
+2. **Read [Key numbers](#key-numbers-each-with-its-receipt)** below (1 min). Each number links to the file it comes from.
+3. **Re-check every number yourself** (1 min):
+   ```bash
+   git clone --depth 1 https://github.com/Jennycruzy/squall && cd squall
+   pip install -e ".[test]" && pytest -q && squall verify
+   ```
+   `squall verify` checks the sha256 of every receipt, recomputes the score table from the per-date rows, recomputes the speed-up from the two run manifests, and prints `VERIFY OK`.
+
+## Key numbers, each with its receipt
+
+{{KEYNUMBERS}}
+
+## The problem
 
 Big weather centres run ensembles (many forecasts from slightly different starting points) because one forecast cannot tell you how sure it is. ECMWF runs 50 at a time on a supercomputer. A small national weather office, a university or a farm co-op has no supercomputer, so it gets one forecast or none.
 
-Squall runs a 50-member ensemble on GPUs rented by the minute on Vast, spread over several countries, and scores it side by side with ECMWF's own 50-member ensemble.
+## What Squall does
 
-## What it does
-
-- **A run.** One command takes a Vast API key and a budget. It rents about 10 cheap 24 GB GPUs in different countries, gives each its share of the 51 forecasts (ECMWF's main start plus each of ECMWF's 50 perturbations), keeps going when a GPU is taken away, pulls the results, destroys every GPU and writes the bill.
+- **A run.** One command takes a Vast API key and a budget. It rents GPUs in several countries (at most two per country), gives each its share of 51 forecasts (ECMWF's main start plus each of ECMWF's 50 perturbations), keeps going when a GPU is lost, pulls the results, destroys every GPU, checks that none is left and writes the bill.
 - **A record.** The same run over 10 past start dates, scored against what happened, so no number rests on one lucky day.
-- **A finding.** The same forecast on different GPU models comes out slightly different. We measured how much, next to the real forecast uncertainty.
-- **A page.** The run on a map, the score, the finding, and a 10-day forecast with its range and chances for 34,253 towns. A new run is made on Vast every day.
+- **Two measured findings.** How much the GPU model changes a forecast, next to the real forecast uncertainty; and what renting many GPUs buys in time.
+- **A page.** The run on a map, the score, the GPU test, and a 10-day forecast with its range and chances for 34,253 towns.
 
-## The record: Squall against ECMWF
+## Results: Squall against ECMWF
 
 {{TABLE}}
+
+### Spread and error
+
+{{SPREAD}}
 
 ## Does the GPU you rent change the forecast?
 
 {{BUTTERFLY}}
 
+## What renting many GPUs buys
+
+{{SPEED}}
+
 ## How it works
 
 ```
-                    squall run (coordinator, a small always-on machine)
-                     |  1. rent N GPUs, max 2 per country (Vast API)
-                     |  2. send each its jobs: "mem <date> <member>", "ref <date>"
-        +------------+------------+------------- ... --+
-     GPU (US)     GPU (FR)     GPU (CZ)             GPU (NO)
-     download ECMWF open data for its start (parallel connections)
-     member start = HRES start + (ENS member m - mean of the 50 members)
-     Pangu-Weather, 10 x 24 h on the GPU
-     reduce on the GPU host: 1-degree fields, town values, nvidia-smi log
-        +------------+------------+------------- ... --+
-                     |  3. heartbeat every 10 s; no heartbeat for 90 s or 3 failed
-                     |     ssh calls -> host lost -> its unfinished jobs go to a
-                     |     standby host or a newly rented one
-                     |  4. all jobs in -> destroy every instance -> check none left
-                     v
-     score vs ECMWF analyses  ->  town tiles + map images  ->  static page
+                 squall run  (coordinator: any small always-on machine)
+                  |  0. once per start date: mean of ECMWF's 50 perturbed starts, published as one file
+                  |  1. rent N GPUs on Vast, at most 2 per country, cheapest all-in price
+                  |     (GPU + disk + download charges), skipping hosts with costly bandwidth
+                  |  2. send each its jobs: "mem <date> <member>" (and "ref <date>" for scoring)
+     +------------+------------+-------------- ... --+
+   GPU (US)     GPU (FR)     GPU (NO)              GPU (UA)
+   model from the faster of two mirrors (sha256 checked)
+   its own members only (~30 MB each, fetched in the background while the GPU works)
+   member start = HRES start + (ENS member m - mean of the 50 members)
+   Pangu-Weather, 10 x 24 h on the GPU; reduce on the host: 1-degree fields, town values, nvidia-smi log
+     +------------+------------+-------------- ... --+
+                  |  3. heartbeat every 10 s; no change for 90 s or 3 failed ssh calls -> host lost
+                  |     -> its unfinished jobs go to an idle host, else a newly rented one
+                  |  4. a host 3x slower than the rest loses its queue; idle hosts take work from busy ones
+                  |  5. a code error on any host stops the whole run at once (no paying for idle GPUs)
+                  |  6. all jobs in -> destroy every instance -> list instances until none is left
+                  v
+   score vs ECMWF analyses -> town tiles + map images -> static page;  bill from Vast's invoices
 ```
 
-Every job writes `DONE <job>` or `FAIL <job> | <reason>`; the coordinator matches exact markers only. A failed job is retried once on another host. Budget and time caps are enforced in code, and a separate watchdog (cron, every 2 minutes) destroys any `squall-*` instance past its run's deadline.
+Every job writes `DONE <job>` or `FAIL <job> | <reason>`; the coordinator matches exact markers only. A failed job is retried once elsewhere. Budget and time caps are enforced in code (the budget counts GPU, disk and expected download charges), and a separate watchdog (cron, every 2 minutes) destroys any `squall-*` instance past its run's deadline.
 
 ## Run it yourself
 
 ```bash
 git clone https://github.com/Jennycruzy/squall && cd squall
 pip install -e .
-export VAST_API_KEY=...            # your Vast key
-export SQUALL_SSH_KEY=~/.ssh/id_ed25519   # a key added to your Vast account
-squall run --date 2026-11-29 --members 50 --gpus 10 --budget 1.50          # today's 00 UTC start
-squall run --dates 2026-11-01,2026-11-03 --members 50 --budget 0.50        # past starts, one GPU each
+export VAST_API_KEY=...                    # your Vast key
+export SQUALL_SSH_KEY=~/.ssh/id_ed25519    # a key added to your Vast account
+squall run --date 2026-11-29 --members 50 --gpus 8 --budget 1.00 --prep-dir ./site/files/prep
+squall run --dates 2026-11-01,2026-11-03 --members 50 --budget 0.80     # past starts, one GPU per date
 squall score <run_id>
-squall page --www ./site --record <run_id>
+squall page --www ./site --live <run_id> --record <record_run_id>
 ```
 
-## Check it yourself in 60 seconds, no keys
+`--prep-dir` must be a folder your GPUs can download from (`SQUALL_FILES` points the hosts at its base URL); without it each GPU computes the ensemble mean itself.
+
+## Check it yourself (30 seconds, no keys)
 
 ```bash
 git clone --depth 1 https://github.com/Jennycruzy/squall && cd squall
-pip install -e .[test]
+pip install -e ".[test]"
 pytest -q
 squall verify
 ```
 
 {{VERIFY}}
+
+## Repository map
+
+| Path | What it is |
+|---|---|
+| `squall/coord.py` | the coordinator: renting, job hand-out, heartbeats, lost and slow hosts, caps, destroy and end check, bill |
+| `squall/host/runner.py` | runs on each rented GPU: downloads, member starts, Pangu-Weather, reduction, GPU log |
+| `squall/prep.py` | the shared ensemble mean, once per start date |
+| `squall/core.py` | pure maths: grid orientation, weights, RMSE, spread, perturbations, ETS, Brier |
+| `squall/score.py` | scoring against ECMWF and the wording rule |
+| `squall/receipts.py` | GPU-busy time, invoice bills, speed-up, sha256 manifest, `squall verify` |
+| `squall/towns.py`, `squall/live.py`, `squall/page.py`, `web/` | town products, page data, the page |
+| `squall/vast.py`, `squall/watchdog.py` | Vast CLI wrapper; the separate safety net |
+| `evidence/` | every receipt (see [docs/RECEIPTS.md](docs/RECEIPTS.md)) |
+| `tests/` | offline tests (no keys, no network) |
+| `deploy/` | the scripts used to run, publish and freeze the page |
 
 ## What we reused, what we built
 
@@ -78,44 +127,33 @@ squall verify
 |---|---|
 | Pangu-Weather 24 h model (Huawei), ONNX copy from ECMWF | CC BY-NC-SA 4.0 (non-commercial) |
 | ECMWF open data: HRES starts and analyses, ENS perturbed members | CC BY 4.0 |
-| FuXi rain model, through NVIDIA earth2studio | see THIRD_PARTY_NOTICES |
-| GeoNames cities15000 | CC BY 4.0 |
-| onnxruntime, eccodes, ecmwf-opendata, numpy, Leaflet, CARTO map tiles | their licences |
+| GeoNames cities15000 (towns), ECMWF land-sea mask | CC BY 4.0 |
+| onnxruntime, ecCodes, ecmwf-opendata, numpy, Leaflet, Esri base map | their licences |
 
 | Built here |
 |---|
-| The coordinator: renting across countries, job hand-out, heartbeat and lost-host recovery, work moving, budget and time caps, destroy-on-every-exit, end check, bill |
-| Member starts from ECMWF's perturbations without its control run (open data has none) |
+| The coordinator: renting across countries by all-in price, job hand-out, heartbeat and lost-host recovery, slow-host detection, work moving, budget and time caps, fail-fast on code errors, destroy on every exit, end check |
+| Member starts from ECMWF's perturbations without its control run (open data has none), with the ensemble mean computed once and shared |
 | Host-side reduction so only small files leave the GPU |
-| Scoring against ECMWF's own 50-member ensemble mean and HRES, spread, the frozen wording rule |
-| The GPU test (same forecast on three GPU models) |
-| Town products (range, chance of frost, heat, strong wind), map layers, the page, the daily run |
-| Receipts: nvidia-smi busy time, sha256 of every output, `squall verify` |
+| Scoring against ECMWF's own 50-member ensemble and HRES, spread, and the wording rule fixed before the record ran |
+| The GPU test (same forecast on three GPU models) and the speed-up measurement |
+| Town products (land points, range, chances), map layers, the page |
+| Receipts: Vast invoice bills, nvidia-smi busy time, sha256 of every output, `squall verify` |
 
 ## Method
 
-- **Starts.** Member 0 is ECMWF's HRES analysis. Members 1-50 are HRES + (ECMWF ENS perturbed member *m* - mean of the 50 perturbed members), all at 00 UTC, step 0. ECMWF open data has no ENS control run, so the 50-member mean stands in for it. Specific humidity is floored at 0. So the ensemble starts from ECMWF's own 50 perturbations; it is not ECMWF's ensemble re-run.
-- **Model.** Pangu-Weather 24 h, 10 steps = 10 days, 0.25 degree, 13 pressure levels, on onnxruntime-gpu (CUDA).
-- **Truth.** ECMWF's HRES analysis at the valid time. It comes from the same system as ECMWF's forecasts, which favours ECMWF.
-- **Score.** Latitude-weighted RMSE (cos latitude, normalised to mean 1) on the 1 degree grid made of every 4th point of the 0.25 degree grid. Fields: 500 hPa geopotential (m2/s2), 850 hPa temperature (K), 2 m temperature (K), 10 m east wind (m/s).
-- **Compared on the same start and truth:** ECMWF ENS mean (its 50 perturbed members), ECMWF HRES, Squall's single run from the HRES start, and "no change" (persistence).
-- **Spread.** Square root of the weighted mean ensemble variance (n-1), for both ensembles.
-- **Wording rule, written before the record ran** ([evidence/PROTOCOL-RECORD.txt](evidence/PROTOCOL-RECORD.txt)): "beats ECMWF's ensemble mean" only if the mean error is lower and lower on at least 7 of 10 starts; otherwise the ratio is printed. Code: `squall/score.py`.
-- **Rain.** FuXi (through earth2studio) on 48 GB GPUs, 24 h totals for days 1-5, scored with the Equitable Threat Score at 1 mm and 10 mm. Proxy truth = ECMWF HRES 0-24 h rain of the run starting at the window start (there is no free global rain-gauge set without a login).
-- **Towns.** Nearest 0.25 degree grid point. Values at 00 UTC each day (24 h model steps). Range = 10th-90th percentile of the members; chances = share of members below 0 C, above 35 C, or with 10 m wind above 15 m/s.
+{{METHOD}}
 
 ## Engineering decisions and hard problems
 
-- **No ECMWF control run in open data.** We build member starts from the perturbations around their own mean.
-- **Reduce on the GPU host.** A full member is 0.25 degree x 69 fields x 10 days. Hosts send back only 1 degree fields (about 10 MB per member) and town values; the coordinator runs on a small shared machine and never holds a full grid.
-- **Downloads were the bottleneck, not the GPU.** One member takes 17 s on an RTX 3090; ECMWF's 1.4 GB of ensemble starts came in at 1.5-4 MB/s over one connection. Splitting the request into 10 connections gave about 12 MB/s. The 1.2 GB model is served from our own mirror with a sha256 check; each host times both sources for 6 s and takes the faster one (53 MB/s vs 207 B/s on one host).
-- **A host that is gone.** Heartbeat age is judged on the coordinator's own clock (when the value last changed), so a host with a wrong clock is not dropped. An early bug counted "file not there yet" as a failed ssh call and dropped two healthy hosts in the first minute; now only ssh's own exit code 255 counts.
-- **Releasing idle GPUs too early.** In a test run the coordinator released a finished GPU half a second before it noticed another GPU was lost, so it had to rent a new one. It now keeps one idle GPU on standby while any other still has work.
-- **Pinned GPU runtimes per model.** Pangu runs on onnxruntime-gpu 1.20.2 with the pip CUDA 12 libraries on the library path; FuXi needs 1.22.0. Newer builds default to CUDA 13 and fail on these hosts. Each job asserts the CUDA provider and fails loudly instead of falling back to CPU on a paid GPU.
-- **Every exit path destroys.** `finally`, signal handlers, an end check that lists instances until none with the run's label is left, and a separate cron watchdog.
+{{ENG}}
+
+## Every run and its bill
+
+{{RUNS}}
 
 ## Licences
 
-Code: MIT (see LICENSE). Model weights and data keep their own licences (table above, THIRD_PARTY_NOTICES). Pangu-Weather weights are non-commercial; Squall is a research and public-interest project.
+Code: MIT (see LICENSE). Model weights and data keep their own licences (table above, [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Pangu-Weather weights are non-commercial; Squall is a research and public-interest project, not a warning service.
 
 Built for the Vast Fall 2026 Showcase.

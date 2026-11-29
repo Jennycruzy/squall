@@ -83,6 +83,17 @@ def verify(evidence: str) -> int:
             if r["day"] in (1, 3, 5, 7, 10):
                 print(f"  {r['field']:5s} day {r['day']:2d}: Squall 50 {r['squall_ens_mean']:7.2f} | ECMWF single {r['ecmwf_hres']:7.2f}"
                       f" -> {verdict_hres(r)} | ECMWF 50 {r['ecmwf_ens_mean']:7.2f} -> {verdict(r)}")
+    sp = os.path.join(evidence, "speed.json")
+    if os.path.exists(sp):
+        want = json.load(open(sp))
+        r1 = json.load(open(os.path.join(evidence, "runs", want["single_run"], "manifest.json")))
+        r2 = json.load(open(os.path.join(evidence, "runs", want["multi_run"], "manifest.json")))
+        got = speedup(r1, r2, want["multi_forecasts"])
+        if got["speedup"] != want["speedup"]:
+            print(f"FAIL speed-up {got['speedup']} vs {want['speedup']}")
+            ok = False
+        print(f"speed: {got['single_forecasts']} forecasts on 1 GPU took {got['single_minutes']} min; {got['multi_forecasts']} on "
+              f"{got['multi_gpus']} GPUs took {got['multi_minutes']} min = {got['speedup']}x faster than one GPU at the measured rate")
     bh = os.path.join(evidence, "gpu_busy.json")
     if os.path.exists(bh):
         b = json.load(open(bh))
@@ -109,3 +120,15 @@ def bill_from_invoices(invoices: list, run_dirs: list[str]) -> dict:
         json.dump(bill, open(os.path.join(rd, "bill.json"), "w"), indent=1)
         out[m["run_id"]] = bill
     return out
+
+
+def speedup(single_run: dict, multi_run: dict, multi_forecasts: int) -> dict:
+    """Measured one-GPU rate (complete run) applied to the many-GPU run's forecasts, against its measured wall time."""
+    n1 = len([j for h in single_run["hosts"] for j in h["jobs_done"] if j.startswith("mem")])
+    per = single_run["minutes"] / n1
+    est = per * multi_forecasts
+    return {"single_run": single_run["run_id"], "single_gpu": [h["gpu"] for h in single_run["hosts"] if h["jobs_done"]],
+            "single_forecasts": n1, "single_minutes": single_run["minutes"], "single_min_per_forecast": round(per, 3),
+            "multi_run": multi_run["run_id"], "multi_forecasts": multi_forecasts, "multi_minutes": multi_run["minutes"],
+            "multi_gpus": len([h for h in multi_run["hosts"] if h["jobs_done"]]),
+            "one_gpu_estimate_minutes": round(est, 1), "speedup": round(est / multi_run["minutes"], 2)}

@@ -1,0 +1,13 @@
+{
+ "run_id": "speed-1gpu",
+ "instances": 1,
+ "parts": {
+  "gpu": 0.08,
+  "storage": 0.007,
+  "download": 0.017,
+  "upload": 0.004
+ },
+ "total": 0.108,
+ "rates_estimate": 0.0946,
+ "source": "vastai show invoices"
+}

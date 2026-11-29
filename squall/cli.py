@@ -32,7 +32,8 @@ def cmd_run(a) -> int:
         plan = plan_live(a.date, a.members, a.gpus, a.ref_dates.split(",") if a.ref_dates else ())
     run_id = a.run_id or dt.datetime.utcnow().strftime("%Y%m%dT%H%MZ")
     r = Run(run_id, plan, len(plan), a.budget, a.max_minutes, out_root=a.out, per_country=a.per_country,
-            max_dph=a.max_dph, kill_after=a.kill_after, towns_ij=a.towns_ij)
+            max_dph=a.max_dph, kill_after=a.kill_after, towns_ij=a.towns_ij,
+            prep_dates=[a.date] if (a.date and a.prep_dir) else [], prep_dir=a.prep_dir)
     m = r.run()
     print(json.dumps({k: m[k] for k in ["run_id", "minutes", "jobs_done", "jobs_total", "cost_from_rates", "stop_reason"]}))
     return 0 if m["jobs_done"] == m["jobs_total"] else 1
@@ -56,8 +57,9 @@ def cmd_busy(a) -> int:
 
 def cmd_page(a) -> int:
     from squall.page import build
+    speed = json.load(open(a.speed)) if a.speed and os.path.exists(a.speed) else None
     site = build(a.www, a.out, a.live, a.record.split(",") if a.record else [], a.butterfly, a.towns,
-                 a.daily.split(",") if a.daily else None)
+                 a.daily.split(",") if a.daily else None, towns_run=a.towns_run, speed=speed)
     print(json.dumps({k: (v if k != "record" else len(v.get("table", []))) for k, v in site.items() if k in ("built", "record")}))
     return 0
 
@@ -82,6 +84,7 @@ def main(argv=None) -> int:
     r.add_argument("--kill-after", type=int, help="destroy one busy host after this many jobs are done (recovery demo)")
     r.add_argument("--ref-dates", help="also fetch ECMWF numbers for these earlier starts (to score them)")
     r.add_argument("--towns-ij", help="towns grid index file to send to hosts")
+    r.add_argument("--prep-dir", help="publish the shared ensemble mean here (a folder your hosts can download from)")
     r.add_argument("--run-id")
     r.add_argument("--out", default="runs")
     r.set_defaults(f=cmd_run)
@@ -100,6 +103,8 @@ def main(argv=None) -> int:
     pg.add_argument("--daily", help="comma list of daily run ids")
     pg.add_argument("--butterfly", default="evidence/butterfly/butterfly.json")
     pg.add_argument("--towns", help="towns.json")
+    pg.add_argument("--towns-run", help="take town values from this run (same start date as --live)")
+    pg.add_argument("--speed", default="evidence/speed.json")
     pg.add_argument("--out", default="runs")
     pg.set_defaults(f=cmd_page)
     v = sub.add_parser("verify", help="re-compute every headline number from evidence/ and check sha256")

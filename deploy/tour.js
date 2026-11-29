@@ -24,15 +24,15 @@ async function rec(browser, out, name, opts, steps) {
 (async () => {
   const [url, out] = process.argv.slice(2);
   const browser = await chromium.launch({ args: ["--no-sandbox"] });
-  const tab = (t) => async (p) => { await p.click(`#tabs button[data-tab=${t}]`); await p.waitForTimeout(6000); };
+  const tab = (t, ms = 6000) => async (p) => { await p.click(`#tabs button[data-tab=${t}]`); await p.waitForTimeout(ms); };
   const desktop = await rec(browser, out, "desktop", { viewport: { width: 1280, height: 720 } }, [
     ["open", async (p) => { await p.goto(url, { waitUntil: "networkidle" }); await p.waitForTimeout(6000); }],
     ["days", async (p) => { await p.click("#play"); await p.waitForTimeout(11000); await p.click("#play"); }],
-    ["score", tab("score")],
-    ["score-scroll", async (p) => { await p.$eval("#tab-score", (e) => e.scrollTo({ top: 400, behavior: "smooth" })); await p.waitForTimeout(5000); }],
-    ["gpu", tab("gpu")],
-    ["record", tab("record")],
-    ["how", tab("how")],
+    ["score", tab("score", 11000)],
+    ["score-scroll", async (p) => { await p.$eval("#tab-score", (e) => e.scrollTo({ top: 420, behavior: "smooth" })); await p.waitForTimeout(10000); }],
+    ["gpu", tab("gpu", 18000)],
+    ["record", tab("record", 5000)],
+    ["how", tab("how", 9000)],
   ]);
   const phone = await rec(browser, out, "phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, [
     ["open", async (p) => { await p.goto(url, { waitUntil: "networkidle" }); await p.waitForTimeout(3000); }],

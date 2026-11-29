@@ -22,6 +22,8 @@ SSH_KEY = os.environ.get("SQUALL_SSH_KEY", os.path.expanduser("~/.ssh/vast_wk"))
 SSH_OPTS = ["-i", SSH_KEY, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR",
             "-o", "ConnectTimeout=20", "-o", "ServerAliveInterval=15", "-o", "BatchMode=yes"]
 
+CODE_ERRORS = ("NameError", "ImportError", "ModuleNotFoundError", "SyntaxError", "AttributeError", "TypeError",
+               "UnboundLocalError", "IndentationError")
 START_TIMEOUT = 8 * 60     # instance must reach "running" with working ssh + GPU
 SETUP_TIMEOUT = 18 * 60    # pip + model download + CUDA session
 LOST_HB = 90               # seconds without a heartbeat after setup -> lost
@@ -81,7 +83,7 @@ def files_for(job: str) -> list[str]:
 class Run:
     def __init__(self, run_id: str, jobs: list[list[str]], n_hosts: int, budget: float, max_minutes: float,
                  out_root: str = "runs", per_country: int = 2, max_dph: float = 0.45, min_gpu_gb: int = 24,
-                 kill_after: int | None = None, towns_ij: str | None = None):
+                 kill_after: int | None = None, towns_ij: str | None = None, prep_dates=(), prep_dir: str | None = None):
         """jobs: one list per planned host (keeps a date's members together so each host downloads one date)."""
         self.run_id = run_id
         self.plan = jobs
@@ -93,6 +95,8 @@ class Run:
         self.min_gpu_gb = min_gpu_gb
         self.kill_after = kill_after
         self.towns_ij = towns_ij
+        self.prep_dates = list(prep_dates)
+        self.prep_dir = prep_dir
         self.dir = os.path.join(out_root, run_id)
         self.raw = os.path.join(self.dir, "raw")
         os.makedirs(self.raw, exist_ok=True)
@@ -109,6 +113,7 @@ class Run:
         self.used_offers: set[int] = set()
         self.credit_before = None
         self.recent: list = []
+        self.fatal = None
 
     # ------------------------------------------------------------ log
     def ev(self, kind: str, **kw) -> None:
@@ -222,7 +227,8 @@ class Run:
 
     def poll(self, h: Host) -> None:
         try:
-            r = ssh(h, "cat /workspace/hb 2>/dev/null; echo; cat /workspace/done.log 2>/dev/null; true", timeout=45)
+            r = ssh(h, "cat /workspace/hb 2>/dev/null; echo; cat /workspace/done.log 2>/dev/null; "
+                       "grep -c Traceback /workspace/runner.log 2>/dev/null | sed 's/^/TRACEBACKS /'; true", timeout=45)
             bad = r.returncode == 255  # ssh itself failed (the remote command always exits 0)
         except subprocess.TimeoutExpired:
             bad = True
@@ -241,6 +247,15 @@ class Run:
             h.hb, h.hb_seen = hb, time.time()
         setup_ok = False
         for ln in lines[1:]:
+            if ln.startswith("TRACEBACKS ") and h.state == "setup" and ln.split()[1] != "0":
+                tail = ssh(h, "tail -5 /workspace/runner.log", timeout=30).stdout.decode()[-300:]
+                if any(e in tail for e in CODE_ERRORS):
+                    # a bug in our code fails on every host the same way: stop paying for all of them now
+                    self.fatal = f"runner code error during setup on {h.name}: {tail.strip()}"
+                else:
+                    # this host's network or disk failed: lose it, its jobs move to the others
+                    self.lose(h, f"setup failed: {tail.strip()[-160:]}")
+                return
             if ln == "SETUP_OK":
                 setup_ok = True
             elif ln.startswith("DONE "):
@@ -414,12 +429,30 @@ class Run:
             stop["flag"] = True
         signal.signal(signal.SIGTERM, on_sig)
         signal.signal(signal.SIGINT, on_sig)
+        if self.prep_dates and self.prep_dir:
+            def prep():
+                from squall.prep import prepare
+                for d in self.prep_dates:
+                    self.ev("prep_start", date=d)
+                    try:
+                        self.ev("prep_done", **prepare(d, self.prep_dir))
+                    except Exception as e:  # noqa: BLE001 - hosts fall back to computing the mean themselves
+                        self.ev("prep_failed", date=d, err=str(e)[:200])
+            threading.Thread(target=prep, daemon=True).start()
         try:
             self.rent(self.plan)
             pool = ThreadPoolExecutor(max_workers=12)
             while True:
                 if stop["flag"]:
                     self.stop_reason = "signal"
+                    break
+                if self.fatal:
+                    self.stop_reason = "aborted: " + self.fatal[:200]
+                    self.ev("abort", why=self.fatal[:300])
+                    break
+                if len(self.tries) >= 3 and not self.done:
+                    self.stop_reason = "aborted: 3 jobs failed before any finished"
+                    self.ev("abort", why=str(list(self.tries.items())[:3])[:300])
                     break
                 left = [j for j in self.all_jobs if j not in self.done and j not in self.failed]
                 self.status_file(left)

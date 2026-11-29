@@ -15,7 +15,28 @@ URL = "https://download.geonames.org/export/dump/cities15000.zip"
 FROST_C, HEAT_C, WIND_MS = 0.0, 35.0, 15.0
 
 
-def build(out_dir: str) -> int:
+def land_points(i: np.ndarray, j: np.ndarray, lsm: np.ndarray, reach: int = 3):
+    """Move each town's grid point to the nearest land point (land-sea mask >= 0.5) within `reach` cells,
+    so a coastal town does not get sea temperatures. Towns with no land nearby keep their point."""
+    i2, j2 = i.copy(), j.copy()
+    n = lsm.shape[1]
+    for k in range(len(i)):
+        if lsm[i[k], j[k]] >= 0.5:
+            continue
+        best = None
+        for di in range(-reach, reach + 1):
+            for dj in range(-reach, reach + 1):
+                a, b = i[k] + di, (j[k] + dj) % n
+                if 0 <= a < lsm.shape[0] and lsm[a, b] >= 0.5:
+                    d = di * di + dj * dj
+                    if best is None or d < best[0]:
+                        best = (d, a, b)
+        if best:
+            i2[k], j2[k] = best[1], best[2]
+    return i2, j2
+
+
+def build(out_dir: str, lsm: np.ndarray | None = None) -> int:
     """towns.json (id, name, country, lat, lon, population) + towns_ij.npy (grid indices, 2 x n)."""
     os.makedirs(out_dir, exist_ok=True)
     data = urllib.request.urlopen(URL, timeout=120).read()
@@ -29,6 +50,8 @@ def build(out_dir: str) -> int:
     for k, r in enumerate(rows):
         r["id"] = k
     i, j = nearest_index(np.array([r["lat"] for r in rows]), np.array([r["lon"] for r in rows]))
+    if lsm is not None:
+        i, j = land_points(i, j, lsm)
     np.save(os.path.join(out_dir, "towns_ij.npy"), np.stack([i, j]).astype(np.int32))
     json.dump(rows, open(os.path.join(out_dir, "towns.json"), "w"), separators=(",", ":"), ensure_ascii=False)
     return len(rows)

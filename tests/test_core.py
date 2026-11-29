@@ -115,3 +115,12 @@ def test_place_lookup():
     from squall import page
     assert page.place("Quebec, CA") == page.PLACES["Quebec"]
     assert page.place("Czechia, CZ") == page.PLACES["CZ"]
+
+
+def test_land_points_moves_coastal_town_inland():
+    from squall.towns import land_points
+    lsm = np.zeros((10, 10))
+    lsm[:, 6:] = 1.0                       # land from column 6
+    i, j = land_points(np.array([5, 5]), np.array([4, 0]), lsm, reach=3)
+    assert (i[0], j[0]) == (5, 6)          # sea point 2 cells from land -> nearest land
+    assert (i[1], j[1]) == (5, 9)          # column 0 wraps round: column 9 is land, 1 cell west
