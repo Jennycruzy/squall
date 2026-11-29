@@ -31,8 +31,9 @@ nvidia-smi logs. Change one byte of any receipt and it prints `VERIFY FAILED`.
 
 ## On the live page (1 minute)
 
-- **Run:** the live run on a map. Every rented GPU, where it was, what it cost, the GPU destroyed on purpose (red) and, minute by minute, how its work moved to another GPU.
-- **Score:** Squall against ECMWF over 10 start dates.
+- **First screen:** the headline and three numbers, each with its receipt. **Watch the run** starts the replay; **Find your town** opens the forecast.
+- **Run:** press **Play** to replay the live run minute by minute from its real event log: GPUs starting country by country, forecasts finishing, the GPU destroyed on purpose turning red at minute 10.1, its work moving, and the running cost. Every rented GPU, where it was and what it cost is in the table.
+- **Score:** error by forecast day for Squall's 50, ECMWF's 50 and ECMWF's single forecast (hover for values), then the full tables, over 10 start dates.
 - **GPU test:** does the GPU you rent change the forecast?
 - **Town:** type any of 34,253 towns for a 10-day forecast (values at 00 UTC) with its range across the members and the chance of frost, heat or strong wind. Press ▶ on the day bar to play the 10 days of the members' average.
 - **Runs:** every run with its Vast invoice, and the measured speed-up of many GPUs over one.
