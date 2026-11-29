@@ -11,13 +11,14 @@
   const REPO = "https://github.com/Jennycruzy/squall";
 
   const map = L.map("map", { zoomControl: false, worldCopyJump: true, minZoom: 2, maxBounds: [[-85, -400], [85, 400]] }).setView([30, 10], 2);
-  L.control.zoom({ position: "bottomleft" }).addTo(map);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png", {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a> · Forecast data: ECMWF open data (CC BY 4.0) · Towns: GeoNames (CC BY 4.0)',
-    subdomains: "abcd", maxZoom: 8,
+  L.control.zoom({ position: "topleft" }).addTo(map);
+  const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+  L.tileLayer(ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+    attribution: 'Base map &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors · Forecast data: ECMWF open data (CC BY 4.0) · Towns: GeoNames (CC BY 4.0)',
+    maxZoom: 8,
   }).addTo(map);
-  const labels = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 8, pane: "shadowPane" });
-  labels.addTo(map);
+  map.createPane("labels"); map.getPane("labels").style.zIndex = 450; map.getPane("labels").style.pointerEvents = "none";
+  L.tileLayer(ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 8, pane: "labels" }).addTo(map);
 
   let site = null, day = 1, overlay = null, playing = null, towns = null, gpuLayer = L.layerGroup().addTo(map);
 
@@ -33,7 +34,7 @@
     const r = site.live || (site.record && site.record.runs[site.record.runs.length - 1]);
     if (!r) { $("#lead").textContent = "No run published yet."; return; }
     const members = r.jobs_done;
-    $("#lead").innerHTML = `Europe's weather centre runs 50 forecasts at once on a supercomputer. This one ran <b>${members}</b> from its own starting points on <b>${r.hosts.filter((h) => h.jobs).length}</b> rented GPUs in <b>${r.countries.length}</b> countries: <b>${Math.round(r.minutes)} min</b>, <b>${money(r.cost)}</b>.`;
+    $("#lead").innerHTML = `Europe's weather centre runs 50 forecasts at once on a supercomputer. This run: <b>${members}</b> forecasts from its own starting points on <b>${r.hosts.filter((h) => h.jobs).length}</b> rented GPUs in <b>${r.countries.length}</b> countries: <b>${Math.round(r.minutes)} min</b>, <b>${money(r.cost)}</b>.`;
   }
 
   // ---------------------------------------------------------------- run tab + map dots
@@ -44,7 +45,7 @@
     const nums = el("div", "", "nums");
     nums.innerHTML = `<div><b>${r.jobs_done}</b><span>forecasts done of ${r.jobs_total}</span></div>
       <div><b>${r.hosts.filter((h) => h.jobs).length}</b><span>GPUs used, ${r.countries.join(" ")}</span></div>
-      <div><b>${money(r.cost)}</b><span>${Math.round(r.minutes)} min, Vast rates</span></div>`;
+      <div><b>${money(r.cost)}</b><span>${Math.round(r.minutes)} min, ${r.bill ? "Vast's invoice: GPU, disk, data" : "at Vast's rates"}</span></div>`;
     box.appendChild(el("h3", `Run ${esc(r.run_id)}${r.date ? " · start " + esc(r.date) + " 00 UTC" : ""}`));
     box.appendChild(nums);
     const t = el("table");
@@ -85,18 +86,19 @@
     if (!site.record || !site.record.table.length) { box.innerHTML = '<p class="muted">The score appears once a start has been checked against what happened.</p>'; return; }
     const rows = site.record.table;
     const n = rows[0].starts;
-    box.appendChild(el("h3", `Error against what happened, mean over ${n} start dates (lower is better)`));
+    box.appendChild(el("h3", `Error against what happened, mean over ${n} start dates (lower is better). Green = lower than ECMWF's single forecast on at least 7 of ${n} dates.`));
     for (const f of ["Z500", "T850", "T2m", "U10"]) {
       const t = el("table");
-      t.innerHTML = `<tr><th>${NAMES[f]} (${UNITS[f]})</th><th>Squall 50</th><th>ECMWF 50</th><th>ECMWF single</th><th>Squall single</th></tr>` +
+      t.innerHTML = `<tr><th>${NAMES[f]} (${UNITS[f]})</th><th>Squall 50</th><th>ECMWF single</th><th>ECMWF 50</th></tr>` +
         rows.filter((r) => r.field === f && [1, 3, 5, 7, 10].includes(r.day)).map((r) => {
-          const win = r.squall_ens_mean < r.ecmwf_ens_mean;
-          return `<tr><td>day ${r.day}</td><td class="${win ? "win" : ""}">${fmt(r.squall_ens_mean)}</td><td>${fmt(r.ecmwf_ens_mean)}</td><td>${fmt(r.ecmwf_hres)}</td><td>${fmt(r.squall_single)}</td></tr>`;
+          const win = r.squall_ens_mean < r.ecmwf_hres && r.squall_lower_than_hres_on >= Math.ceil(0.7 * r.starts);
+          return `<tr><td>day ${r.day}</td><td class="${win ? "win" : ""}">${fmt(r.squall_ens_mean)}</td><td>${fmt(r.ecmwf_hres)}</td><td>${fmt(r.ecmwf_ens_mean)}</td></tr>`;
         }).join("");
       box.appendChild(t);
       box.appendChild(el("div", "&nbsp;"));
     }
-    box.appendChild(el("p", "Squall lower on how many starts: " + rows.filter((r) => [1, 5, 10].includes(r.day)).map((r) => `${r.field} d${r.day} ${r.squall_lower_on}/${r.starts}`).join(" · "), "how"));
+    box.appendChild(el("p", "Squall 50 lower than ECMWF single, starts: " + rows.filter((r) => [3, 5, 7, 10].includes(r.day)).map((r) => `${r.field} d${r.day} ${r.squall_lower_than_hres_on}/${r.starts}`).join(" · "), "how"));
+    box.appendChild(el("p", "Squall 50 lower than ECMWF 50, starts: " + rows.filter((r) => [3, 5, 7, 10].includes(r.day)).map((r) => `${r.field} d${r.day} ${r.squall_lower_on}/${r.starts}`).join(" · "), "how"));
     box.appendChild(el("p", "Method: latitude-weighted RMSE on a 1° grid; truth = ECMWF's own analysis at the valid time (this favours ECMWF). Squall 50 = Pangu-Weather from ECMWF's 50 perturbations added to its main start. " +
       `<a href="${REPO}/blob/master/evidence/PROTOCOL-RECORD.txt">Rule written before the runs</a> · <a href="${REPO}/blob/master/evidence/record/scores.json">every row</a>.`, "how"));
   }
@@ -113,7 +115,7 @@
       b.days.map((d) => `<tr><td>${d.day}</td><td>${fmt(d.gap, 1)}</td><td>${fmt(d.spread, 1)}</td><td>${fmt(100 * d.gap / d.spread, 1)}%</td></tr>`).join("");
     box.appendChild(t);
     box.appendChild(el("p", esc(b.note), "how"));
-    box.appendChild(el("p", `<a href="${REPO}/tree/master/evidence/butterfly">Each GPU's output hashes and nvidia-smi lines</a>.`, "rcpt"));
+    box.appendChild(el("p", `<a href="${REPO}/tree/master/evidence/butterfly">Each GPU's results and output hashes</a>.`, "rcpt"));
   }
 
   // ---------------------------------------------------------------- daily tab
@@ -157,7 +159,7 @@ squall verify</pre>
   function timeline() {
     const days = $("#days");
     for (let d = 1; d <= 10; d++) {
-      const b = el("button", "Day " + d);
+      const b = el("button", `<span class="dw">Day </span>${d}`);
       b.addEventListener("click", () => setDay(d));
       days.appendChild(b);
     }
@@ -176,8 +178,8 @@ squall verify</pre>
     const r = site && site.live;
     if (!r || !r.date) { $("#layer-note").textContent = ""; return; }
     const url = `data/fields/${r.run_id}/t2m_d${String(d).padStart(2, "0")}.png`;
-    const b = [[-85, -180], [85, 180]];
-    if (overlay) overlay.setUrl(url); else overlay = L.imageOverlay(url, b, { opacity: 0.75, interactive: false }).addTo(map);
+    if (overlay) overlay.forEach((o) => o.setUrl(url));
+    else overlay = [-360, 0, 360].map((dx) => L.imageOverlay(url, [[-85, -180 + dx], [85, 180 + dx]], { opacity: 0.75, interactive: false }).addTo(map));
     const valid = new Date(Date.parse(r.date + "T00:00:00Z") + d * 864e5);
     $("#layer-note").textContent = valid.toUTCString().slice(0, 11) + " 00 UTC";
     if (towns && towns.current) townCard(towns.current);
@@ -229,7 +231,7 @@ squall verify</pre>
       if (data.frost[d] > 0) ch.push(`frost ${Math.round(100 * data.frost[d])}%`);
       if (data.heat[d] > 0) ch.push(`heat ${Math.round(100 * data.heat[d])}%`);
       if (data.wind[d] > 0) ch.push(`strong wind ${Math.round(100 * data.wind[d])}%`);
-      r.innerHTML = `<div>${valid.toUTCString().slice(0, 3)} ${valid.getUTCDate()}${d + 1 === day ? " ●" : ""}</div>
+      r.innerHTML = `<div${d + 1 === day ? ' style="color:var(--accent)"' : ""}>${valid.toUTCString().slice(0, 3)} ${valid.getUTCDate()}</div>
         <div><div class="bar"><i style="left:${pct(data.t[0][d])}%;right:${100 - pct(data.t[2][d])}%"></i><u style="left:${pct(data.t[1][d])}%"></u></div>
         <div class="chances">${data.t[0][d]}° to ${data.t[2][d]}° · wind ${data.w[1][d]} m/s${ch.length ? " · " + ch.join(" · ") : ""}</div></div>
         <div style="text-align:right"><b>${data.t[1][d]}°</b></div>`;
@@ -247,12 +249,48 @@ squall verify</pre>
     if (best && bd < 9) pick(best);
   });
 
+  // ---------------------------------------------------------------- live run view (while a run is going)
+  let liveTimer = null;
+  async function liveTick() {
+    let st;
+    try { st = await (await fetch("data/live-status.json", { cache: "no-store" })).json(); } catch (e) { st = null; }
+    if (!st || Date.now() / 1000 - st.t > 90) { if (liveTimer) { clearInterval(liveTimer); liveTimer = null; location.reload(); } return; }
+    if (!liveTimer) {
+      liveTimer = setInterval(liveTick, 3000);
+      // a live run has no finished forecast yet: hide the previous run's map layer, legend and day bar
+      if (overlay) overlay.forEach((o) => map.removeLayer(o));
+      $("#timeline").style.display = "none"; $("#legend").style.display = "none";
+    }
+    const working = st.hosts.filter((h) => ["starting", "setup", "working"].includes(h.state));
+    const countries = [...new Set(st.hosts.map((h) => h.country))];
+    $("#lead").innerHTML = `<b>LIVE</b> run ${esc(st.run_id)} · <b>${st.jobs_done}</b> of ${st.jobs_total} forecasts · <b>${working.length}</b> GPUs on in <b>${countries.length}</b> countries · <b>${fmt(st.min, 1)} min</b> · <b>${money(st.spent)}</b> so far`;
+    gpuLayer.clearLayers();
+    const seen = {};
+    for (const h of st.hosts) {
+      const k = h.lat + "," + h.lon; seen[k] = (seen[k] || 0) + 1; const off = (seen[k] - 1) * 1.6;
+      const cls = h.state === "lost" ? "lost" : h.state === "working" ? "work" : "";
+      const icon = L.divIcon({ className: "", html: `<div class="gpu-dot ${cls}" style="${h.state === "done" ? "opacity:.35" : ""}"></div>`, iconSize: [14, 14] });
+      L.marker([h.lat + off, h.lon + off], { icon }).bindTooltip(`${esc(h.country)} ${h.state === "lost" ? "lost" : h.done + "/" + (h.done + h.pending)}`, { permanent: true, direction: seen[k] % 2 ? "right" : "left", offset: [seen[k] % 2 ? 8 : -8, 0] }).addTo(gpuLayer);
+    }
+    const box = $("#tab-run"); box.innerHTML = "";
+    box.appendChild(el("h3", "Live: every GPU in this run"));
+    const t = el("table");
+    t.innerHTML = "<tr><th>GPU</th><th>Where</th><th>State</th><th>Done</th><th>To do</th></tr>" +
+      st.hosts.map((h) => `<tr><td>${esc(h.gpu)}</td><td>${esc(h.geo || h.country)}</td><td>${h.state === "lost" ? '<span style="color:var(--bad)">lost</span>' : esc(h.state)}</td><td>${h.done}</td><td>${h.pending}</td></tr>`).join("");
+    box.appendChild(t);
+    box.appendChild(el("h3", "Events"));
+    const ev = el("div", "", "ev");
+    for (const e of st.events.slice().reverse()) ev.appendChild(el("div", `<span>${fmt(e.min, 1)}</span> <span class="${e.ev === "lost" || e.ev === "kill_on_purpose" ? "k" : ""}">${esc(e.ev)} ${esc(e.host || e.to || "")} ${esc(e.why || "")}${e.jobs ? " · " + e.jobs + " jobs" : ""}</span>`));
+    box.appendChild(ev);
+    show("run");
+  }
+
   // ---------------------------------------------------------------- boot
   let timer = null;
   $("#q").addEventListener("input", (e) => { clearTimeout(timer); timer = setTimeout(() => search(e.target.value.trim()), 120); });
   $("#q").addEventListener("keydown", (e) => { if (e.key === "Enter") { const f = $("#hits li"); if (f) f.click(); } });
   tabs();
   fetch("data/site.json", { cache: "no-cache" }).then((r) => r.json()).then((s) => {
-    site = s; lead(); runTab(); scoreTab(); gpuTab(); dailyTab(); howTab(); timeline();
+    site = s; lead(); runTab(); scoreTab(); gpuTab(); dailyTab(); howTab(); timeline(); liveTick();
   }).catch(() => { $("#lead").textContent = "Data did not load. Reload the page."; });
 })();

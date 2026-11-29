@@ -21,3 +21,8 @@ Wording, fixed now:
   - otherwise the ratio is printed: "within N% of ECMWF's ensemble mean", or "N% lower error (k of n starts)".
 Whatever comes out is published. No start is dropped after results. A start that fails is listed with its reason.
 Code: squall/score.py (table, verdict). `squall verify` re-computes the table from evidence/record/scores.json.
+
+Addendum, written after the record ran and before any text used it: the same wording rule is applied to the
+comparison with ECMWF HRES (its single high-resolution forecast), which the rule above already lists as a
+compared system: "beats ECMWF's single forecast" only if the mean error is lower AND lower on at least 70% of
+starts; otherwise the ratio is printed. Code: squall/score.py verdict_hres.

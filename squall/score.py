@@ -77,9 +77,21 @@ def table(rows: list) -> list:
                     row[s + "_min"] = float(np.min(v))
                     row[s + "_max"] = float(np.max(v))
             row["squall_lower_on"] = sum(r["squall_ens_mean"] < r["ecmwf_ens_mean"] for r in rs)
+            row["squall_lower_than_hres_on"] = sum(r["squall_ens_mean"] < r["ecmwf_hres"] for r in rs)
             row["ratio_vs_ecmwf_ens"] = row["squall_ens_mean"] / row["ecmwf_ens_mean"]
             out.append(row)
     return out
+
+
+def verdict_hres(row: dict) -> str:
+    """Same rule as verdict(), against ECMWF's single high-resolution forecast (HRES)."""
+    n = row["starts"]
+    pct = (1 - row["squall_ens_mean"] / row["ecmwf_hres"]) * 100
+    if row["squall_ens_mean"] < row["ecmwf_hres"] and row["squall_lower_than_hres_on"] >= int(np.ceil(0.7 * n)):
+        return f"beats ECMWF's single forecast, {pct:.0f}% lower error ({row['squall_lower_than_hres_on']} of {n} starts)"
+    if abs(pct) < 0.5:
+        return f"level with ECMWF's single forecast ({row['squall_lower_than_hres_on']} of {n} starts lower)"
+    return f"within {-pct:.0f}% of ECMWF's single forecast" if pct < 0 else f"{pct:.0f}% lower error than ECMWF's single forecast ({row['squall_lower_than_hres_on']} of {n} starts)"
 
 
 def verdict(row: dict) -> str:

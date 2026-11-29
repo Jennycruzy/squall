@@ -113,8 +113,10 @@ def run_summary(run_dir: str) -> dict:
             "job_failed", "retry"}
     events = [{k: e[k] for k in e if k in ("min", "ev", "host", "why", "jobs", "unfinished", "to", "frm", "gpu", "country")}
               for e in ev if e["ev"] in keep]
+    bp = os.path.join(run_dir, "bill.json")
+    bill = json.load(open(bp)) if os.path.exists(bp) else None
     return {"run_id": m["run_id"], "minutes": m["minutes"], "jobs_done": m["jobs_done"], "jobs_total": m["jobs_total"],
-            "cost": m["cost_from_rates"], "countries": m["countries"], "hosts": hosts, "events": events,
+            "cost": bill["total"] if bill else m["cost_from_rates"], "bill": bill, "countries": m["countries"], "hosts": hosts, "events": events,
             "started": m["started"], "stop_reason": m["stop_reason"]}
 
 

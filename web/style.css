@@ -82,8 +82,11 @@ pre { background: #15171a; padding: 10px; border-radius: 4px; overflow: auto; fo
 .leaflet-tooltip { background: var(--bg); color: var(--text); border: 0; font: 12px var(--font); }
 
 @media (max-width: 760px) {
+  .dw { display: none; }
+  #layer-note { display: none; }
   #search { right: 12px; width: auto; }
   #panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 52vh; border-radius: 8px 8px 0 0; }
   #timeline { left: 0; right: 0; bottom: 52vh; border-radius: 0; height: 46px; }
   #legend { bottom: calc(52vh + 52px); }
 }
+.leaflet-top.leaflet-left { top: 56px; }

@@ -17,9 +17,10 @@ def test_canon_strips_retry_tag():
 def test_plans():
     p = cli.plan_record(["2026-11-01", "2026-11-03"], 50)
     assert len(p) == 2 and p[0][0] == "ref 2026-11-01" and len(p[0]) == 52
-    q = cli.plan_live("2026-11-29", 50, 10)
+    q = cli.plan_live("2026-11-29", 50, 10, ["2026-11-28"])
     jobs = [j for h in q for j in h]
-    assert len(jobs) == 52 and sum(j.startswith("ref") for j in jobs) == 1
+    assert len(jobs) == 52 and jobs.count("ref 2026-11-28") == 1
+    assert len([j for h in cli.plan_live("2026-11-29", 50, 10) for j in h]) == 51
     assert max(len(h) for h in q) - min(len(h) for h in q) <= 2
 
 

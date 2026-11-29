@@ -13,12 +13,13 @@ def plan_record(dates: list[str], members: int) -> list[list[str]]:
     return [[f"ref {d}"] + [f"mem {d} {m}" for m in range(0, members + 1)] for d in dates]
 
 
-def plan_live(date: str, members: int, hosts: int) -> list[list[str]]:
-    """One start date spread over many hosts, round robin; the first host also fetches ECMWF's numbers."""
+def plan_live(date: str, members: int, hosts: int, ref_dates=()) -> list[list[str]]:
+    """One start date spread over many hosts, round robin. ref_dates: earlier starts to score now (ECMWF numbers)."""
     q = [[] for _ in range(hosts)]
     for i, m in enumerate(range(0, members + 1)):
         q[i % hosts].append(f"mem {date} {m}")
-    q[-1].insert(0, f"ref {date}")
+    for r in ref_dates:
+        q[-1].insert(0, f"ref {r}")
     return q
 
 
@@ -28,7 +29,7 @@ def cmd_run(a) -> int:
         dates = a.dates.split(",")
         plan = plan_record(dates, a.members)
     else:
-        plan = plan_live(a.date, a.members, a.gpus)
+        plan = plan_live(a.date, a.members, a.gpus, a.ref_dates.split(",") if a.ref_dates else ())
     run_id = a.run_id or dt.datetime.utcnow().strftime("%Y%m%dT%H%MZ")
     r = Run(run_id, plan, len(plan), a.budget, a.max_minutes, out_root=a.out, per_country=a.per_country,
             max_dph=a.max_dph, kill_after=a.kill_after, towns_ij=a.towns_ij)
@@ -79,6 +80,7 @@ def main(argv=None) -> int:
     r.add_argument("--max-dph", type=float, default=0.45)
     r.add_argument("--per-country", type=int, default=2)
     r.add_argument("--kill-after", type=int, help="destroy one busy host after this many jobs are done (recovery demo)")
+    r.add_argument("--ref-dates", help="also fetch ECMWF numbers for these earlier starts (to score them)")
     r.add_argument("--towns-ij", help="towns grid index file to send to hosts")
     r.add_argument("--run-id")
     r.add_argument("--out", default="runs")

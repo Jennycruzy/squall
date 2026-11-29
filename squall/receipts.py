@@ -59,7 +59,7 @@ def write_manifest(evidence: str) -> dict:
 
 def verify(evidence: str) -> int:
     """Check every evidence file's sha256, then re-compute the headline table from the per-date score rows."""
-    from squall.score import table, verdict
+    from squall.score import table, verdict, verdict_hres
     ok = True
     m = json.load(open(os.path.join(evidence, "SHA256SUMS.json")))
     for rel, h in m.items():
@@ -80,12 +80,32 @@ def verify(evidence: str) -> int:
                     ok = False
         print(f"record: {len(s['dates'])} start dates, {sum(len(d['members']) for d in s['dates'])} ensemble members")
         for r in again:
-            if r["day"] in (1, 3, 5, 10):
-                print(f"  {r['field']:5s} day {r['day']:2d}: Squall {r['squall_ens_mean']:8.2f}  ECMWF {r['ecmwf_ens_mean']:8.2f}"
-                      f"  -> {verdict(r)}")
+            if r["day"] in (1, 3, 5, 7, 10):
+                print(f"  {r['field']:5s} day {r['day']:2d}: Squall 50 {r['squall_ens_mean']:7.2f} | ECMWF single {r['ecmwf_hres']:7.2f}"
+                      f" -> {verdict_hres(r)} | ECMWF 50 {r['ecmwf_ens_mean']:7.2f} -> {verdict(r)}")
     bh = os.path.join(evidence, "gpu_busy.json")
     if os.path.exists(bh):
         b = json.load(open(bh))
         print(f"GPU busy: {b['busy_h']:.2f} h on {len(b['hosts'])} hosts (nvidia-smi, >= {BUSY}% utilisation)")
     print("VERIFY OK" if ok else "VERIFY FAILED")
     return 0 if ok else 1
+
+
+def bill_from_invoices(invoices: list, run_dirs: list[str]) -> dict:
+    """Vast's own charge lines (GPU, storage, download, upload) summed per run, from `vastai show invoices --raw`."""
+    out = {}
+    for rd in run_dirs:
+        m = json.load(open(os.path.join(rd, "manifest.json")))
+        ids = {h["iid"] for h in m["hosts"]}
+        parts: dict = {}
+        for r in invoices:
+            if r.get("type") == "charge" and r.get("instance_id") in ids:
+                d = r.get("description", "")
+                kind = "gpu" if "GPU" in d else "storage" if "storage" in d else "download" if "download" in d else \
+                    "upload" if "upload" in d else "other"
+                parts[kind] = parts.get(kind, 0.0) + float(r["amount"])
+        bill = {"run_id": m["run_id"], "instances": len(ids), "parts": {k: round(v, 4) for k, v in parts.items()},
+                "total": round(sum(parts.values()), 4), "rates_estimate": m["cost_from_rates"], "source": "vastai show invoices"}
+        json.dump(bill, open(os.path.join(rd, "bill.json"), "w"), indent=1)
+        out[m["run_id"]] = bill
+    return out

@@ -54,7 +54,9 @@ class Host:
     def cost(self, now: float) -> float:
         if self.t_created is None:
             return 0.0
-        return self.offer["dph"] * ((self.t_end or now) - self.t_created) / 3600.0
+        # GPU + disk by the hour, plus the expected download charge; the real bill comes from Vast's invoices
+        hours = ((self.t_end or now) - self.t_created) / 3600.0
+        return (self.offer["dph"] + self.offer.get("store_h", 0)) * hours + self.offer.get("down_fixed", 0)
 
 
 def ssh(h: Host, cmd: str, timeout: int = 60, data: bytes | None = None) -> subprocess.CompletedProcess:
@@ -106,12 +108,15 @@ class Run:
         self.stop_reason = None
         self.used_offers: set[int] = set()
         self.credit_before = None
+        self.recent: list = []
 
     # ------------------------------------------------------------ log
     def ev(self, kind: str, **kw) -> None:
         row = {"t": round(time.time(), 1), "min": round((time.time() - self.t0) / 60, 2), "ev": kind, **kw}
         with self.lock, open(os.path.join(self.dir, "events.jsonl"), "a") as f:
             f.write(json.dumps(row) + "\n")
+        if kind != "job_done":
+            self.recent.append({k: row[k] for k in row if k in ("min", "ev", "host", "why", "jobs", "unfinished", "to", "frm")})
         print(json.dumps(row), flush=True)
 
     def pending(self, h: Host) -> list[str]:
@@ -153,6 +158,14 @@ class Run:
         if not jobs:
             return
         live = [h for h in self.hosts if h.state in ("starting", "setup", "working")]
+        idle = [h for h in live if h.state == "working" and not self.pending(h)]
+        if idle:  # a ready, idle host is faster than renting: share the jobs out among the idle hosts
+            for k, j in enumerate(jobs):
+                idle[k % len(idle)].queue.append(j)
+            for h in idle:
+                self.push_queue(h)
+            self.ev("reassign", to=",".join(h.name for h in idle), jobs=len(jobs), first=jobs[0])
+            return
         if live and (self.spent() > 0.8 * self.budget or len(jobs) < 6):
             tgt = min(live, key=lambda x: len(self.pending(x)))
             tgt.queue += jobs
@@ -292,6 +305,8 @@ class Run:
                 except Exception:  # noqa: BLE001
                     pass
             self.ev("job_done", host=h.name, job=j, run_s=meta.get("run_s"))
+            if meta.get("run_s"):
+                h.run_s = getattr(h, "run_s", []) + [float(meta["run_s"])]
         self.save_gpu_log(h)
 
     def save_gpu_log(self, h: Host) -> None:
@@ -332,6 +347,31 @@ class Run:
         self.ev("destroy", host=h.name, iid=h.iid, why=why, cost=round(h.cost(time.time()), 4))
 
     # ------------------------------------------------------------ balance
+    def slow_hosts(self) -> None:
+        """A host whose last two members took over 3x the run's median is slow: its waiting jobs go elsewhere."""
+        times = sorted(t for h in self.hosts for t in getattr(h, "run_s", []))
+        if len(times) < 6:
+            return
+        med = times[len(times) // 2]
+        for h in self.hosts:
+            rs = getattr(h, "run_s", [])
+            if h.state != "working" or len(rs) < 2 or min(rs[-2:]) < 3 * med or getattr(h, "slow", False):
+                continue
+            h.slow = True
+            rem = self.pending(h)
+            take = [j for j in rem[1:] if j.startswith("mem")]  # leave the one it is running
+            others = [x for x in self.hosts if x is not h and x.state == "working" and not getattr(x, "slow", False)]
+            self.ev("slow", host=h.name, member_s=round(min(rs[-2:]), 1), median_s=round(med, 1), moving=len(take))
+            if not take or not others:
+                continue
+            h.queue = [j for j in h.queue if j not in take]
+            self.push_queue(h)
+            for k, j in enumerate(take):
+                tgt = sorted(others, key=lambda x: len(self.pending(x)))[0]
+                tgt.queue.append(j)
+            for x in others:
+                self.push_queue(x)
+
     def rebalance(self) -> None:
         idle = [h for h in self.hosts if h.state == "working" and not self.pending(h)]
         for h in idle:
@@ -412,6 +452,7 @@ class Run:
                         self.ev("kill_on_purpose", host=v.name, iid=v.iid, note="host destroyed on purpose to show recovery")
                         vast.destroy(v.iid)
                         v.t_end = time.time()  # billing stops now; the poll loop finds it gone and moves its jobs
+                self.slow_hosts()
                 self.rebalance()
                 time.sleep(10)
         finally:
@@ -428,11 +469,13 @@ class Run:
 
     def status_file(self, left: list) -> None:
         """Small live view for the page: hosts, jobs, clock, running cost."""
+        from squall.page import place
         now = time.time()
         st = {"run_id": self.run_id, "t": now, "min": round((now - self.t0) / 60, 2), "spent": round(self.spent(), 4),
-              "budget": self.budget, "jobs_total": len(self.all_jobs), "jobs_done": len(self.done), "jobs_left": len(left),
+              "budget": self.budget, "events": self.recent[-14:], "jobs_total": len(self.all_jobs), "jobs_done": len(self.done), "jobs_left": len(left),
               "hosts": [{"name": h.name, "gpu": h.offer["gpu"], "country": h.offer["country"], "geo": h.offer["geo"],
                          "state": h.state, "dph": h.offer["dph"], "done": sum(1 for n in self.done.values() if n == h.name),
+                         "lat": place(h.offer["geo"])[0], "lon": place(h.offer["geo"])[1],
                          "pending": len(self.pending(h))} for h in self.hosts]}
         tmp = os.path.join(self.dir, "status.tmp")
         json.dump(st, open(tmp, "w"))

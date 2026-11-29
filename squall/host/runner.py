@@ -224,9 +224,12 @@ def get_model() -> None:
         except ValueError:
             speed.append((0.0, u))
     print("model source speeds", speed, flush=True)
-    for _, u in sorted(speed, reverse=True):
-        r = subprocess.run(["curl", "-sf", "--retry", "3", "--max-time", "1500", "-o", MODEL + ".part", u])
+    for _, u in sorted(speed, reverse=True) * 2:
+        # a stalled connection (under 1 MB/s for 30 s) is dropped and the next source tried; -C - resumes
+        r = subprocess.run(["curl", "-sf", "-C", "-", "--speed-limit", "1000000", "--speed-time", "30", "--max-time", "1500",
+                            "-o", MODEL + ".part", u])
         if r.returncode != 0:
+            print("model download from", u, "stopped, code", r.returncode, flush=True)
             continue
         h = hashlib.sha256()
         with open(MODEL + ".part", "rb") as f:
@@ -236,6 +239,7 @@ def get_model() -> None:
             os.replace(MODEL + ".part", MODEL)
             return
         print("model sha256 mismatch from", u, flush=True)
+        os.remove(MODEL + ".part")
     raise RuntimeError("model download failed from every source")
 
 

@@ -1,0 +1,150 @@
+{
+ "hosts": [
+  {
+   "run": "dry2",
+   "iid": "63171955",
+   "busy_min": 0.3,
+   "logged_min": 16.3
+  },
+  {
+   "run": "dry2",
+   "iid": "63174029",
+   "busy_min": 0.7,
+   "logged_min": 8.8
+  },
+  {
+   "run": "live-2026-11-29",
+   "iid": "63183723",
+   "busy_min": 2.7,
+   "logged_min": 10.2
+  },
+  {
+   "run": "live-2026-11-29",
+   "iid": "63183725",
+   "busy_min": 2.5,
+   "logged_min": 10.2
+  },
+  {
+   "run": "live-2026-11-29",
+   "iid": "63183727",
+   "busy_min": 0.0,
+   "logged_min": 7.7
+  },
+  {
+   "run": "live-2026-11-29",
+   "iid": "63183728",
+   "busy_min": 1.5,
+   "logged_min": 16.0
+  },
+  {
+   "run": "live-2026-11-29",
+   "iid": "63183730",
+   "busy_min": 2.5,
+   "logged_min": 9.2
+  },
+  {
+   "run": "live-2026-11-29",
+   "iid": "63183732",
+   "busy_min": 1.5,
+   "logged_min": 13.2
+  },
+  {
+   "run": "live-2026-11-29",
+   "iid": "63183733",
+   "busy_min": 1.8,
+   "logged_min": 15.0
+  },
+  {
+   "run": "live-2026-11-29",
+   "iid": "63183739",
+   "busy_min": 2.0,
+   "logged_min": 20.7
+  },
+  {
+   "run": "live-2026-11-29",
+   "iid": "63184907",
+   "busy_min": 2.3,
+   "logged_min": 9.3
+  },
+  {
+   "run": "record",
+   "iid": "63175202",
+   "busy_min": 0.0,
+   "logged_min": 13.5
+  },
+  {
+   "run": "record",
+   "iid": "63175203",
+   "busy_min": 0.0,
+   "logged_min": 13.3
+  },
+  {
+   "run": "record",
+   "iid": "63175207",
+   "busy_min": 28.3,
+   "logged_min": 46.7
+  },
+  {
+   "run": "record",
+   "iid": "63175208",
+   "busy_min": 21.3,
+   "logged_min": 45.5
+  },
+  {
+   "run": "record",
+   "iid": "63175210",
+   "busy_min": 17.3,
+   "logged_min": 49.0
+  },
+  {
+   "run": "record",
+   "iid": "63175212",
+   "busy_min": 16.5,
+   "logged_min": 51.2
+  },
+  {
+   "run": "record",
+   "iid": "63175215",
+   "busy_min": 17.0,
+   "logged_min": 53.2
+  },
+  {
+   "run": "record",
+   "iid": "63175219",
+   "busy_min": 26.3,
+   "logged_min": 57.5
+  },
+  {
+   "run": "record",
+   "iid": "63175220",
+   "busy_min": 51.3,
+   "logged_min": 62.5
+  },
+  {
+   "run": "record",
+   "iid": "63177032",
+   "busy_min": 4.3,
+   "logged_min": 24.2
+  },
+  {
+   "run": "record",
+   "iid": "63177035",
+   "busy_min": 8.7,
+   "logged_min": 39.0
+  },
+  {
+   "run": "record",
+   "iid": "63177039",
+   "busy_min": 15.8,
+   "logged_min": 45.3
+  },
+  {
+   "run": "record-fill",
+   "iid": "63182586",
+   "busy_min": 0.8,
+   "logged_min": 8.2
+  }
+ ],
+ "busy_h": 3.761,
+ "logged_h": 10.758
+}

@@ -10,6 +10,8 @@ ALLOWED_GPUS = {"RTX 3090", "RTX 3090 Ti", "RTX 4090", "RTX A5000", "Tesla V100"
 COUNTRIES = {"US", "CA", "DE", "FR", "NL", "BE", "GB", "SE", "NO", "FI", "PL", "CZ", "ES", "PT", "IT", "RO", "BG", "LT",
              "LV", "EE", "HU", "AT", "CH", "IE", "DK", "UA", "SK", "SI", "HR", "RS", "GR", "IS", "LU", "MD"}
 IMAGE = "pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime"
+MAX_DOWN_PER_GB = 0.01   # skip hosts that charge more than $10/TB to download
+DOWNLOAD_GB = 4.5        # per host: model 1.2 GB + one date's ECMWF data ~1.5-3 GB + packages
 
 
 def _cli(*args: str) -> str:
@@ -33,9 +35,16 @@ def offers(min_gpu_gb: int = 24, max_dph: float = 0.45, min_ram_gb: int = 32, di
     for o in raw:
         c = country(o.get("geolocation"))
         if o.get("gpu_name") in gpus and c in COUNTRIES:
+            down = float(o.get("inet_down_cost") or 0)  # $ per GB downloaded
+            if down > MAX_DOWN_PER_GB:
+                continue
+            store_h = float(o.get("storage_cost") or 0) * disk_gb / 730.0  # $ per GB-month -> $ per hour for our disk
             out.append({"offer": o["id"], "gpu": o["gpu_name"], "geo": o.get("geolocation"), "country": c,
-                        "dph": round(float(o["dph_total"]), 4), "net": int(o.get("inet_down") or 0),
+                        "dph": round(float(o["dph_total"]), 4), "store_h": round(store_h, 4),
+                        "down_fixed": round(down * DOWNLOAD_GB, 4), "net": int(o.get("inet_down") or 0),
                         "ram_gb": int((o.get("cpu_ram") or 0) / 1000)})
+    # cheapest by all-in cost for a ~30 min job: GPU + disk per hour, plus the one-off data download
+    out.sort(key=lambda x: x["dph"] + x["store_h"] + 2 * x["down_fixed"])
     return out
 
 
