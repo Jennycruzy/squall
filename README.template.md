@@ -6,9 +6,9 @@
 
 {{LEAD}}
 
-### [Open the live page](https://squall.38-49-216-59.sslip.io) · [Verify it in 60 seconds](#verify-it-in-60-seconds-no-account-no-keys) · [Receipts](docs/RECEIPTS.md)
+### [Open the live page](https://squall-app.vercel.app) · [Verify it in 60 seconds](#verify-it-in-60-seconds-no-account-no-keys) · [Receipts](docs/RECEIPTS.md)
 
-[![The live page: the run on a map, every rented GPU, the score against ECMWF](docs/page.png)](https://squall.38-49-216-59.sslip.io)
+[![The live page: the run on a map, every rented GPU, the score against ECMWF](docs/page.png)](https://squall-app.vercel.app)
 
 ## Verify it in 60 seconds (no account, no keys)
 
