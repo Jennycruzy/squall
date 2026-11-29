@@ -62,26 +62,37 @@
     for (const e of r.events) {
       const cls = e.ev === "lost" || e.ev === "kill_on_purpose" ? "k" : e.ev === "end_check" ? "g" : "";
       const what = {
-        rent: `rented ${e.host}`, up: `${e.host} answering, GPU checked`, setup_ok: `${e.host} ready`,
-        kill_on_purpose: `${e.host} destroyed on purpose`, lost: `${e.host} lost (${e.why}); ${e.unfinished} jobs to move`,
-        reassign: `${e.jobs} jobs moved to ${e.to}`, replace: `renting a replacement for ${e.jobs} jobs`, steal: `${e.jobs} jobs moved from ${e.frm} to ${e.to}`,
-        destroy: `${e.host} destroyed (${e.why})`, end_check: "instance list checked: none left", job_failed: `job failed on ${e.host}`, retry: `job retried on ${e.to}`,
+        rent: `rented ${nice(e.host)}`, up: `${nice(e.host)} answering, GPU checked`, setup_ok: `${nice(e.host)} ready`,
+        kill_on_purpose: `${nice(e.host)} destroyed on purpose`, lost: `${nice(e.host)} lost (${e.why}); ${e.unfinished} forecasts to move`,
+        reassign: `${e.jobs} forecasts moved to ${niceList(e.to)}`, replace: `renting a replacement for ${e.jobs} forecasts`, steal: `${e.jobs} forecasts moved from ${nice(e.frm)} to ${nice(e.to)}`,
+        destroy: `${nice(e.host)} destroyed (${e.why})`, end_check: "instance list checked: none left", job_failed: `a forecast failed on ${nice(e.host)}`, retry: `forecast retried on ${nice(e.to)}`,
       }[e.ev] || e.ev;
       ev.appendChild(el("div", `<span>${fmt(e.min, 1)}</span> <span class="${cls}">${esc(what)}</span>`));
     }
     box.appendChild(ev);
-    box.appendChild(el("p", `Receipts: <a href="${REPO}/tree/master/evidence">run manifest, event log, Vast rates, nvidia-smi logs</a>.`, "rcpt"));
+    box.appendChild(el("p", `Receipts: <a href="${REPO}/tree/master/evidence/runs/${esc(r.run_id)}">this run's manifest, event log, Vast invoice and nvidia-smi logs</a>.`, "rcpt"));
     dots(r);
   }
+
+  function nice(h) {
+    if (!h) return "";
+    const m = String(h).match(/^(.*)-([A-Z]{2})-(\d+|new)$/);
+    if (!m) return String(h);
+    const g = m[1].replace(/^Tesla/, "Tesla ").replace(/^RTX(A?)(\d+)/, "RTX $1$2").replace(/Ti$/, " Ti").replace(/6000Ada/, "6000 Ada");
+    return `${g} (${m[2]})`;
+  }
+  const niceList = (s) => String(s || "").split(",").map(nice).join(", ");
+  // spread dots that share a place around a small ring instead of a diagonal line
+  const ring = (n) => n === 0 ? [0, 0] : [Math.sin(n * 1.05) * 2.2, Math.cos(n * 1.05) * 2.2];
 
   function dots(r) {
     gpuLayer.clearLayers();
     const seen = {};
     for (const h of r.hosts) {
       const k = h.lat + "," + h.lon; seen[k] = (seen[k] || 0) + 1;
-      const off = (seen[k] - 1) * 1.6;
+      const [dy, dx] = ring(seen[k] - 1);
       const icon = L.divIcon({ className: "", html: `<div class="gpu-dot ${h.state === "lost" ? "lost" : ""}"></div>`, iconSize: [14, 14] });
-      L.marker([h.lat + off, h.lon + off], { icon }).bindTooltip(`${esc(h.gpu)} · ${esc(h.geo || h.country)}<br>${h.jobs} forecasts · ${money(h.cost)}${h.state === "lost" ? "<br>lost, work moved" : ""}`).addTo(gpuLayer);
+      L.marker([h.lat + dy, h.lon + dx], { icon }).bindTooltip(`${esc(h.gpu)} · ${esc(h.geo || h.country)}<br>${h.jobs} forecasts · ${money(h.cost)}${h.state === "lost" ? "<br>lost, work moved" : ""}`).addTo(gpuLayer);
     }
   }
 
@@ -221,7 +232,8 @@ squall verify</pre>
   }
   async function pick(row) {
     $("#hits").innerHTML = ""; $("#q").value = row[1];
-    map.setView([row[3], row[4]], Math.max(map.getZoom(), 5));
+    map.setView([row[3], row[4]], Math.max(map.getZoom(), 5), { animate: false });
+    if (window.innerWidth <= 760) map.panBy([0, Math.round(window.innerHeight * 0.26)], { animate: false });
     const t = await loadTowns();
     if (!t.tiles[row[5]]) t.tiles[row[5]] = await (await fetch(`data/towns/${site.live.run_id}/${row[5]}.json`)).json();
     t.current = { row, data: t.tiles[row[5]][String(row[0])] };
@@ -277,10 +289,10 @@ squall verify</pre>
     gpuLayer.clearLayers();
     const seen = {};
     for (const h of st.hosts) {
-      const k = h.lat + "," + h.lon; seen[k] = (seen[k] || 0) + 1; const off = (seen[k] - 1) * 1.6;
+      const k = h.lat + "," + h.lon; seen[k] = (seen[k] || 0) + 1; const [dy, dx] = ring(seen[k] - 1);
       const cls = h.state === "lost" ? "lost" : h.state === "working" ? "work" : "";
       const icon = L.divIcon({ className: "", html: `<div class="gpu-dot ${cls}" style="${h.state === "done" ? "opacity:.35" : ""}"></div>`, iconSize: [14, 14] });
-      L.marker([h.lat + off, h.lon + off], { icon }).bindTooltip(`${esc(h.country)} ${h.state === "lost" ? "lost" : h.done + "/" + (h.done + h.pending)}`, { permanent: true, direction: seen[k] % 2 ? "right" : "left", offset: [seen[k] % 2 ? 8 : -8, 0] }).addTo(gpuLayer);
+      L.marker([h.lat + dy, h.lon + dx], { icon }).bindTooltip(`${esc(h.country)} ${h.state === "lost" ? "lost" : h.done + "/" + (h.done + h.pending)}`, { permanent: true, direction: seen[k] % 2 ? "right" : "left", offset: [seen[k] % 2 ? 8 : -8, 0] }).addTo(gpuLayer);
     }
     const box = $("#tab-run"); box.innerHTML = "";
     box.appendChild(el("h3", "Live: every GPU in this run"));

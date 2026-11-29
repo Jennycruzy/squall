@@ -76,12 +76,30 @@ def mercator_rows(lat_grid: np.ndarray, height: int, max_lat: float = 85.0) -> n
     return np.clip(np.rint((lat_grid[0] - lat) / step).astype(int), 0, len(lat_grid) - 1)
 
 
-def field_png(field_c: np.ndarray, path: str, height: int = 360) -> None:
-    """1-degree field (181 x 360, lon 0..359) -> Mercator PNG spanning lon -180..180, lat -85..85."""
-    lat = np.linspace(90, -90, field_c.shape[0])
-    rows = mercator_rows(lat, height)
-    f = np.roll(field_c, field_c.shape[1] // 2, axis=1)  # lon 0..360 -> -180..180
-    open(path, "wb").write(png(colour(f[rows])))
+def mercator_lats(height: int, max_lat: float = 85.0) -> np.ndarray:
+    ymax = np.log(np.tan(np.pi / 4 + np.deg2rad(max_lat) / 2))
+    y = np.linspace(ymax, -ymax, height)
+    return np.rad2deg(2 * np.arctan(np.exp(y)) - np.pi / 2)
+
+
+def smooth_mercator(field_c: np.ndarray, width: int = 1080, height: int = 720) -> np.ndarray:
+    """1-degree field (lat 90..-90, lon 0..359) -> bilinear Mercator grid spanning lon -180..180, lat -85..85."""
+    nlat, nlon = field_c.shape
+    f = np.roll(field_c.astype(np.float64), nlon // 2, axis=1)  # lon 0..360 -> -180..180
+    f = np.concatenate([f, f[:, :1]], axis=1)                    # wrap column for interpolation at +180
+    yi = (90.0 - mercator_lats(height)) / (180.0 / (nlat - 1))   # fractional row per output row
+    i0 = np.clip(np.floor(yi).astype(int), 0, nlat - 2)
+    wy = (yi - i0)[:, None]
+    rows = f[i0] * (1 - wy) + f[i0 + 1] * wy
+    xi = np.linspace(0, nlon, width, endpoint=False) + 0.5 * nlon / width
+    j0 = np.clip(np.floor(xi).astype(int), 0, nlon - 1)
+    wx = (xi - j0)[None, :]
+    return rows[:, j0] * (1 - wx) + rows[:, j0 + 1] * wx
+
+
+def field_png(field_c: np.ndarray, path: str) -> None:
+    """1-degree field -> smooth Mercator PNG for the map (lon -180..180, lat -85..85)."""
+    open(path, "wb").write(png(colour(smooth_mercator(field_c))))
 
 
 # ------------------------------------------------------------------ site data

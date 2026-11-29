@@ -50,7 +50,7 @@ th, td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--lin
 th:first-child, td:first-child { text-align: left; }
 th { color: var(--muted); font-weight: 500; }
 td.win { color: var(--good); }
-.ev { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); }
+.ev { color: var(--text); }
 .ev div { padding: 2px 0; border-bottom: 1px solid var(--line); }
 .ev .k { color: var(--bad); }
 .ev .g { color: var(--good); }
@@ -90,3 +90,11 @@ pre { background: #15171a; padding: 10px; border-radius: 4px; overflow: auto; fo
   #legend { bottom: calc(52vh + 52px); }
 }
 .leaflet-top.leaflet-left { top: 56px; }
+
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.links { display: flex; gap: 12px; font-size: 12px; }
+.links a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.links a:hover { color: var(--accent); border-color: var(--accent); }
+.sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.ev { font-size: 12px; }
+.ev span:first-child { display: inline-block; width: 36px; color: var(--muted); }

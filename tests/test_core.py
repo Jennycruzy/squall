@@ -104,7 +104,11 @@ def test_png_and_mercator(tmp_path):
     b = p.read_bytes()
     assert b[:8] == b"\x89PNG\r\n\x1a\n"
     w, h = int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
-    assert (w, h) == (360, 360)
+    assert (w, h) == (1080, 720)
+    sm = page.smooth_mercator(f)
+    assert abs(sm[360, 0]) < 0.5 and sm[0, 0] < -28 and sm[-1, 0] > 28   # equator ~0; this test field runs -30 (north) to +30 (south)
+    lon = np.tile(np.arange(360.0), (181, 1))
+    assert np.allclose(page.smooth_mercator(lon)[:, 540], 0.0 + 0.5 * 360 / 1080, atol=0.01)  # lon 0 sits mid-image
     i = b.index(b"IDAT")
     n = int.from_bytes(b[i - 4:i], "big")
     raw = zlib.decompress(b[i + 4:i + 4 + n])
