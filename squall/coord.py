@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from squall import vast
 
 PKG = os.path.dirname(os.path.abspath(__file__))
-SSH_KEY = os.environ.get("SQUALL_SSH_KEY", os.path.expanduser("~/.ssh/vast_wk"))
+SSH_KEY = os.environ.get("SQUALL_SSH_KEY", os.path.expanduser("~/.ssh/id_ed25519"))
 SSH_OPTS = ["-i", SSH_KEY, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR",
             "-o", "ConnectTimeout=20", "-o", "ServerAliveInterval=15", "-o", "BatchMode=yes"]
 
