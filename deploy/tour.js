@@ -16,30 +16,32 @@ async function rec(browser, out, name, opts, steps) {
   mark("end");
   const v = page.video();
   await ctx.close();
-  const p = await v.path();
-  fs.renameSync(p, path.join(out, name + ".webm"));
+  fs.renameSync(await v.path(), path.join(out, name + ".webm"));
   return marks;
 }
 
 (async () => {
   const [url, out] = process.argv.slice(2);
   const browser = await chromium.launch({ args: ["--no-sandbox"] });
-  const tab = (t, ms = 6000) => async (p) => { await p.click(`#tabs button[data-tab=${t}]`); await p.waitForTimeout(ms); };
+  const tab = (t, ms) => async (p) => { await p.click(`#tabs button[data-tab=${t}]`); await p.waitForTimeout(ms); };
   const desktop = await rec(browser, out, "desktop", { viewport: { width: 1280, height: 720 } }, [
-    ["open", async (p) => { await p.goto(url, { waitUntil: "networkidle" }); await p.waitForTimeout(6000); }],
-    ["days", async (p) => { await p.click("#play"); await p.waitForTimeout(11000); await p.click("#play"); }],
-    ["score", tab("score", 11000)],
-    ["score-scroll", async (p) => { await p.$eval("#tab-score", (e) => e.scrollTo({ top: 420, behavior: "smooth" })); await p.waitForTimeout(10000); }],
-    ["gpu", tab("gpu", 18000)],
-    ["record", tab("record", 5000)],
-    ["how", tab("how", 9000)],
+    ["intro", async (p) => { await p.goto(url, { waitUntil: "networkidle" }); await p.waitForTimeout(13000); }],
+    ["replay", async (p) => { await p.click("#go-run"); await p.waitForTimeout(21000); }],
+    ["score", tab("score", 15000)],
+    ["spreadfix", async (p) => {
+      await p.$eval("#tab-score", (e) => { const h = [...e.querySelectorAll("h3")].find((x) => x.textContent.startsWith("Spread fix")); e.scrollTo({ top: h.offsetTop - e.offsetTop - 8, behavior: "smooth" }); });
+      await p.waitForTimeout(17000);
+    }],
+    ["gpu", tab("gpu", 15000)],
+    ["runs", tab("record", 12000)],
+    ["how", tab("how", 6000)],
   ]);
   const phone = await rec(browser, out, "phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, [
-    ["open", async (p) => { await p.goto(url, { waitUntil: "networkidle" }); await p.waitForTimeout(3000); }],
-    ["type", async (p) => { await p.type("#q", "Lagos", { delay: 180 }); await p.waitForTimeout(1500); }],
-    ["pick", async (p) => { await p.click("#hits li"); await p.waitForTimeout(6000); }],
-    ["type2", async (p) => { await p.fill("#q", ""); await p.type("#q", "Winnipeg", { delay: 180 }); await p.waitForTimeout(1500); }],
-    ["pick2", async (p) => { await p.click("#hits li"); await p.waitForTimeout(6000); }],
+    ["open", async (p) => { await p.goto(url, { waitUntil: "networkidle" }); await p.waitForTimeout(1500); await p.click("#intro-x"); await p.waitForTimeout(800); }],
+    ["type", async (p) => { await p.type("#q", "Lagos", { delay: 160 }); await p.waitForTimeout(1200); }],
+    ["pick", async (p) => { await p.click("#hits li"); await p.waitForTimeout(7000); }],
+    ["type2", async (p) => { await p.fill("#q", ""); await p.type("#q", "Oslo", { delay: 160 }); await p.waitForTimeout(1200); }],
+    ["pick2", async (p) => { await p.click("#hits li"); await p.waitForTimeout(7000); }],
   ]);
   fs.writeFileSync(path.join(out, "marks.json"), JSON.stringify({ desktop, phone }, null, 1));
   await browser.close();

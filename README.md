@@ -6,7 +6,7 @@
 
 Europe's weather centre runs 50 forecasts at once on a supercomputer. Squall runs the same kind of 50-member ensemble, from ECMWF's own starting points, on GPUs rented by the minute on Vast. Over 10 start dates its average came within 1-4% of ECMWF's own 50-member ensemble at days 7 and 10 for upper-air height, temperature and wind; 10 rented GPUs made the 500-member record 4x faster than one GPU, for $2.78.
 
-### [Open the live page](https://squall-app.vercel.app) · [Verify it in 60 seconds](#verify-it-in-60-seconds-no-account-no-keys) · [How we built it](docs/HOW-WE-BUILT.md) · [Receipts](docs/RECEIPTS.md)
+### [Open the live page](https://squall-app.vercel.app) · [Watch the 100-second video](https://squall-app.vercel.app/files/squall-demo.mp4) · [Verify it in 60 seconds](#verify-it-in-60-seconds-no-account-no-keys) · [How we built it](docs/HOW-WE-BUILT.md) · [Receipts](docs/RECEIPTS.md)
 
 [![The live page: the run on a map, every rented GPU, the score against ECMWF](docs/page.png)](https://squall-app.vercel.app)
 

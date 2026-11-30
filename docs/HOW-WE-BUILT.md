@@ -133,3 +133,4 @@ what the runs produced. Every number on it and in the README comes from a file i
 | [`522f46a`](https://github.com/Jennycruzy/squall/commit/522f46a) | 29 Nov 20:21 UTC | Intro screen, replay of the live run from its event log, score charts |
 | [`6ac7d24`](https://github.com/Jennycruzy/squall/commit/6ac7d24) | 29 Nov 20:23 UTC | README page tour covers the intro, replay and charts; preview image shows the intro |
 | [`c6aafa0`](https://github.com/Jennycruzy/squall/commit/c6aafa0) | 29 Nov 20:29 UTC | Rules for the wider GPU test and the spread fix, written before the runs |
+| [`6c3a911`](https://github.com/Jennycruzy/squall/commit/6c3a911) | 29 Nov 21:32 UTC | Wider GPU test, spread fix with held-out test, how we built it |

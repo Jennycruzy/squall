@@ -16,6 +16,7 @@ $PY -m squall.cli page --www $STAGE --out $RUNS --record ${RECORD:-record} ${LIV
 echo "{\"t\":0}" > $STAGE/data/live-status.json
 mkdir -p $STAGE/files && ln -f /var/www/squall/files/pangu_24.onnx $STAGE/files/pangu_24.onnx
 [ -d /var/www/squall/files/prep ] && cp -al /var/www/squall/files/prep $STAGE/files/
+[ -e /var/www/squall/files/squall-demo.mp4 ] && ln -f /var/www/squall/files/squall-demo.mp4 $STAGE/files/squall-demo.mp4
 [ -d /var/www/squall/as-submitted ] && cp -a /var/www/squall/as-submitted $STAGE/
 rm -rf /var/www/squall.old && mv /var/www/squall /var/www/squall.old && mv $STAGE /var/www/squall && rm -rf /var/www/squall.old
 echo "$(date -u) published live=${LIVE:-none} daily=${DAILY:-none}"
