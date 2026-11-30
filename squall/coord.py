@@ -84,7 +84,7 @@ class Run:
     def __init__(self, run_id: str, jobs: list[list[str]], n_hosts: int, budget: float, max_minutes: float,
                  out_root: str = "runs", per_country: int = 2, max_dph: float = 0.45, min_gpu_gb: int = 24,
                  kill_after: int | None = None, towns_ij: str | None = None, prep_dates=(), prep_dir: str | None = None,
-                 gpu_models=None, exclude_machines=()):
+                 gpu_models=None, exclude_machines=(), files_url: str = "https://squall.38-49-216-59.sslip.io/files"):
         """jobs: one list per planned host (keeps a date's members together so each host downloads one date)."""
         self.run_id = run_id
         self.plan = jobs
@@ -99,6 +99,7 @@ class Run:
         self.gpu_models = set(gpu_models) if gpu_models else None
         self.exclude_machines = {int(m) for m in exclude_machines}
         self.prep_dates = list(prep_dates)
+        self.files_url = files_url.rstrip("/")
         self.prep_dir = prep_dir
         self.dir = os.path.join(out_root, run_id)
         self.raw = os.path.join(self.dir, "raw")
@@ -227,7 +228,9 @@ class Run:
             return
         h.state = "setup"
         self.push_queue(h)
-        ssh(h, "cd /workspace && (nohup python -u /root/sq/squall/host/runner.py > /workspace/runner.log 2>&1 < /dev/null &)")
+        # hosts wait for the coordinator's shared ensemble mean only when this run publishes one
+        env = f"SQUALL_PREP_WAIT_S={600 if self.prep_dates else 0} SQUALL_FILES={self.files_url}"
+        ssh(h, f"cd /workspace && (nohup env {env} python -u /root/sq/squall/host/runner.py > /workspace/runner.log 2>&1 < /dev/null &)")
         self.ev("up", host=h.name, gpu_check=h.note)
 
     def poll(self, h: Host) -> None:

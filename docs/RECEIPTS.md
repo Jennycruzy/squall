@@ -22,9 +22,11 @@ This page says what each file is and how to check one by hand.
 
 ## Check by hand (Python, no keys)
 
+Run these from the repository folder, inside the virtual environment from the README (`. .venv/bin/activate`).
+
 The live run's deliberate GPU loss and recovery:
 ```bash
-python -c "
+python3 -c "
 import json
 for l in open('evidence/runs/live-2026-11-29/events.jsonl'):
     e = json.loads(l)
@@ -34,12 +36,12 @@ for l in open('evidence/runs/live-2026-11-29/events.jsonl'):
 
 One run's bill against Vast's invoice and against hourly rates:
 ```bash
-python -c "import json; b = json.load(open('evidence/runs/record/bill.json')); print(b['parts'], b['total'], 'rates:', b['rates_estimate'])"
+python3 -c "import json; b = json.load(open('evidence/runs/record/bill.json')); print(b['parts'], b['total'], 'rates:', b['rates_estimate'])"
 ```
 
 Busy GPU time on one host, straight from its nvidia-smi log:
 ```bash
-python -c "
+python3 -c "
 import glob
 f = max(glob.glob('evidence/runs/record/gpu/*.csv'), key=lambda p: sum(1 for _ in open(p)))
 rows = [l.split(',') for l in open(f) if l.count(',') >= 2]
@@ -49,7 +51,7 @@ print(f, len(rows) * 10 / 60, 'min logged,', busy * 10 / 60, 'min busy')"
 
 One score row, against the table:
 ```bash
-python -c "
+python3 -c "
 import json
 s = json.load(open('evidence/record/scores.json'))
 r = [x for d in s['dates'] for x in d['rows'] if x['date'] == '2026-11-11' and x['day'] == 10 and x['field'] == 'Z500'][0]

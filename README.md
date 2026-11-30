@@ -8,12 +8,21 @@ Europe's weather centre runs 50 forecasts at once on a supercomputer. Squall run
 
 ### [Open the live page](https://squall-app.vercel.app) · [Verify it in 60 seconds](#verify-it-in-60-seconds-no-account-no-keys) · [How we built it](docs/HOW-WE-BUILT.md) · [Receipts](docs/RECEIPTS.md)
 
+> ## Judges: start here (3 minutes)
+>
+> 1. **Open the live page: [squall-app.vercel.app](https://squall-app.vercel.app)** (1 min). Press **Watch the run** to replay the live run, including the GPU destroyed on purpose; then open the **Score**, **GPU test** and **Town** tabs.
+> 2. **Re-check every number on your own machine** (1 min, no account or keys): the three commands in [Verify it in 60 seconds](#verify-it-in-60-seconds-no-account-no-keys). It ends with `VERIFY OK`.
+> 3. **Read [what it proves](#what-it-proves-each-number-with-its-receipt)** (1 min): each number links to the file it comes from. How it was built, step by step: [docs/HOW-WE-BUILT.md](docs/HOW-WE-BUILT.md).
+
 [![The live page: the run on a map, every rented GPU, the score against ECMWF](docs/page.png)](https://squall-app.vercel.app)
 
 ## Verify it in 60 seconds (no account, no keys)
 
+Needs Python 3.10 or newer and git. Paste into a terminal (macOS or Linux):
+
 ```bash
 git clone --depth 1 https://github.com/Jennycruzy/squall && cd squall
+python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[test]" && pytest -q && squall verify
 ```
 
@@ -23,6 +32,8 @@ You will see (abridged):
 sha256: 111 files ok
 record: 10 start dates, 500 ensemble members
 speed: 51 forecasts on 1 GPU took 26.6 min; 507 on 10 GPUs took 65.3 min = 4.05x faster than one GPU at the measured rate
+spread fix: gap 0.33 -> 0.13 on held-out dates, verdict IMPROVED
+GPU test: worst different-model gap 2.5% of spread at day 10, verdict SMALL
 GPU busy: 4.93 h on 38 hosts (nvidia-smi, >= 50% utilisation)
 VERIFY OK
 ```
@@ -230,23 +241,29 @@ Every job writes `DONE <job>` or `FAIL <job> | <reason>`; the coordinator matche
 
 ## Run it yourself
 
+This rents GPUs on **your** Vast account and spends your credit (about $0.60-1.00 for 51 forecasts on 8 GPUs).
+
 ```bash
 git clone https://github.com/Jennycruzy/squall && cd squall
-pip install -e .
-export VAST_API_KEY=...                    # your Vast key
-export SQUALL_SSH_KEY=~/.ssh/id_ed25519    # a key added to your Vast account
-squall run --date 2026-11-29 --members 50 --gpus 8 --budget 1.00 --prep-dir ./site/files/prep
-squall run --dates 2026-11-01,2026-11-03 --members 50 --budget 0.80     # past starts, one GPU per date
-squall score <run_id>
-squall page --www ./site --live <run_id> --record <record_run_id>
+python3 -m venv .venv && . .venv/bin/activate && pip install -e .
+export VAST_API_KEY=...                    # Vast: Account > API keys
+export SQUALL_SSH_KEY=~/.ssh/id_ed25519    # the private half of an SSH key added to your Vast account
+squall run --date 2026-11-29 --members 50 --gpus 8 --budget 1.00 --run-id myrun    # one 00 UTC start, 51 forecasts
+squall run --dates 2026-11-01,2026-11-03 --members 50 --budget 0.80 --run-id myrecord   # past starts, one GPU each, scored
+squall score myrecord
+squall page --www ./site --live myrun --record myrecord && python3 -m http.server -d site 8000
 ```
 
-`--prep-dir` must be a folder your GPUs can download from (`SQUALL_FILES` points the hosts at its base URL); without it each GPU computes the ensemble mean itself.
+Every GPU it rents is labelled `squall-<run-id>` and destroyed when the run ends; `--budget` and `--max-minutes`
+are hard caps. Without `--prep-dir` each GPU computes the ECMWF ensemble mean itself (one extra download per GPU);
+with `--prep-dir <folder> --files-url <public URL of that folder's parent>` the coordinator computes it once and
+the GPUs download it.
 
 ## Check it yourself, full output
 
 ```bash
 git clone --depth 1 https://github.com/Jennycruzy/squall && cd squall
+python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[test]"
 pytest -q
 squall verify

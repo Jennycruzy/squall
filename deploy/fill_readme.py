@@ -189,7 +189,7 @@ def main():
     ver = subprocess.run([sys.executable, "-m", "squall.cli", "verify", "--evidence", EV], cwd=ROOT, capture_output=True, text=True).stdout
     keep = [ln for ln in ver.strip().splitlines() if not ln.strip().startswith(("T2m", "T850", "U10", "Z500")) or " day 10" in ln]
     vt = "Expected output (abridged):\n\n```\n" + "\n".join(keep) + "\n```"
-    short = [ln for ln in keep if ln.startswith(("sha256", "record", "speed", "GPU busy", "VERIFY"))]
+    short = [ln for ln in keep if ln.startswith(("sha256", "record", "speed", "spread fix", "GPU test", "GPU busy", "VERIFY"))]
     vs = "```\n" + "\n".join(short) + "\n```"
 
     fill_map = {"LEAD": lead, "KEYNUMBERS": "\n".join(kn), "TABLE": "\n".join(tab), "SPREAD": "\n".join(sprd),
