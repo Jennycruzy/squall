@@ -6,7 +6,7 @@
 
 {{LEAD}}
 
-### [Open the live page](https://squall-app.vercel.app) · [Watch the 100-second video](https://squall-app.vercel.app/files/squall-demo.mp4) · [Verify it in 60 seconds](#verify-it-in-60-seconds-no-account-no-keys) · [How we built it](docs/HOW-WE-BUILT.md) · [Receipts](docs/RECEIPTS.md)
+### [Open the live page](https://squall-app.vercel.app) · [Watch the 2-minute video](https://squall-app.vercel.app/files/squall-demo.mp4) · [Verify it in 60 seconds](#verify-it-in-60-seconds-no-account-no-keys) · [How we built it](docs/HOW-WE-BUILT.md) · [Receipts](docs/RECEIPTS.md)
 
 [![The live page: the run on a map, every rented GPU, the score against ECMWF](docs/page.png)](https://squall-app.vercel.app)
 
