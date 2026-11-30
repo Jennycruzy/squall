@@ -24,7 +24,13 @@ def plan_live(date: str, members: int, hosts: int, ref_dates=()) -> list[list[st
 
 
 def cmd_run(a) -> int:
-    from squall.coord import Run
+    from squall.coord import Run, SSH_KEY
+    if not os.environ.get("VAST_API_KEY"):
+        print("squall run rents GPUs on your Vast account: set VAST_API_KEY first (Vast console > Account > API keys).")
+        return 2
+    if not os.path.exists(SSH_KEY):
+        print(f"No SSH key at {SSH_KEY}: set SQUALL_SSH_KEY to the private half of a key added to your Vast account.")
+        return 2
     if a.dates:
         dates = a.dates.split(",")
         plan = plan_record(dates, a.members)

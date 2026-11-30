@@ -168,3 +168,9 @@ def test_gpu_gaps(tmp_path):
     rd = _fake_run(tmp_path, members=1)
     g = sp.gpu_gaps({"a": str(rd / "raw"), "b": str(rd / "raw")}, str(rd / "raw"), ["2026-11-01"])
     assert g["pairs"]["a|b"]["2026-11-01"][9] == 0.0 and abs(g["spread"]["2026-11-01"][0] - 2.0) < 1e-6
+
+
+def test_run_without_key_explains(monkeypatch, capsys):
+    monkeypatch.delenv("VAST_API_KEY", raising=False)
+    assert cli.main(["run", "--date", "2026-11-29", "--budget", "1"]) == 2
+    assert "VAST_API_KEY" in capsys.readouterr().out

@@ -138,3 +138,4 @@ what the runs produced. Every number on it and in the README comes from a file i
 | [`57dfb34`](https://github.com/Jennycruzy/squall/commit/57dfb34) | 30 Nov 03:16 UTC | Video ends with what we built and what we reused |
 | [`0eba2da`](https://github.com/Jennycruzy/squall/commit/0eba2da) | 30 Nov 03:23 UTC | Video under two minutes with one closing card |
 | [`0fbdd84`](https://github.com/Jennycruzy/squall/commit/0fbdd84) | 30 Nov 03:31 UTC | Remove the video file from the site |
+| [`36ad3d9`](https://github.com/Jennycruzy/squall/commit/36ad3d9) | 30 Nov 03:51 UTC | Judges start here; verify and run steps work on a clean machine |
