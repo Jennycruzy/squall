@@ -135,3 +135,4 @@ what the runs produced. Every number on it and in the README comes from a file i
 | [`c6aafa0`](https://github.com/Jennycruzy/squall/commit/c6aafa0) | 29 Nov 20:29 UTC | Rules for the wider GPU test and the spread fix, written before the runs |
 | [`6c3a911`](https://github.com/Jennycruzy/squall/commit/6c3a911) | 29 Nov 21:32 UTC | Wider GPU test, spread fix with held-out test, how we built it |
 | [`f482a3d`](https://github.com/Jennycruzy/squall/commit/f482a3d) | 30 Nov 03:08 UTC | Demo video: the live run, the replay, the results and squall verify, real footage |
+| [`57dfb34`](https://github.com/Jennycruzy/squall/commit/57dfb34) | 30 Nov 03:16 UTC | Video ends with what we built and what we reused |
